@@ -83,7 +83,8 @@ export default function EmsWorkspace({actor}:{actor:EmsActor}) {
     finally{setLoading(false);}
   }
   useEffect(()=>{void refresh();},[]);
-  const upcoming=events.filter(e=>e.start_date>=new Date().toISOString().slice(0,10));
+  const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Johannesburg",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const upcoming=events.filter(e=>e.end_date>=todayKey);
   const metrics=[
     {label:"Registered events",value:isStaffViewer?"—":loading?"—":String(events.length),icon:"calendar" as WorkHubIconName,subtitle:"Events in authorised records"},
     {label:"Vetting pending",value:isStaffViewer?"—":loading?"—":String(events.filter(e=>e.capture_channel==="monitoring_register"&&e.status==="draft").length),icon:"clipboard" as WorkHubIconName,subtitle:"Initial register entries awaiting checks"},
