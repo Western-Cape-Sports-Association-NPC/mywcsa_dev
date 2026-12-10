@@ -52,6 +52,7 @@ export default function StaffConsole({actor,section,onChange}:{actor:EmsActor;se
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("");
  const [search,setSearch]=useState("");
+ const [eventPeriod,setEventPeriod]=useState<"active"|"history">("active");
  const [taskTitle,setTaskTitle]=useState("");
  const [taskBody,setTaskBody]=useState("");
  const [taskAssignee,setTaskAssignee]=useState(actor.email);
@@ -75,7 +76,8 @@ export default function StaffConsole({actor,section,onChange}:{actor:EmsActor;se
  const category=sectionCategory[section]||"";
  const visibleTasks=useMemo(()=>tasks.filter(t=>!category||t.category===category),[tasks,category]);
  const identity=sectionIdentity[section];
- const matched=events.filter(e=>(e.reference+" "+e.name+" "+e.organiser_name+" "+e.venue_name+" "+e.status).toLowerCase().includes(search.toLowerCase()));
+ const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Johannesburg",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const matched=events.filter(e=>(eventPeriod==="active"?e.end_date>=todayKey:e.end_date<todayKey)&&(e.reference+" "+e.name+" "+e.organiser_name+" "+e.venue_name+" "+e.status).toLowerCase().includes(search.toLowerCase()));
  const upcoming=events.filter(e=>e.end_date>=new Date().toISOString().slice(0,10));
  const openTasks=tasks.filter(t=>t.status!=="completed");
  const myTasks=openTasks.filter(t=>t.assigned_to_email.toLowerCase()===actor.email.toLowerCase());
@@ -164,7 +166,7 @@ export default function StaffConsole({actor,section,onChange}:{actor:EmsActor;se
       {visibleTasks.map(t=><button className={styles.taskItem} type="button" key={t.id} onClick={()=>setSelected(t.event_id)}><strong>{t.title}</strong><small>{t.category} · {t.assigned_to_email} · {t.due_date?date(t.due_date):"No deadline"}</small><span>{readable(t.status)}</span></button>)}
       {!visibleTasks.length&&<p className={styles.empty}>{loading?"Loading tasks…":"No work items yet. Open a case to create an assigned task."}</p>}
      </div>}
-    {!isWorkView(section)&&<><input className={styles.search} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search reference, event, organiser…" aria-label="Search event cases"/><div className={styles.caseList}>{matched.map(e=><button type="button" key={e.id} className={styles.caseItem+" "+(e.id===selected?styles.selected:"")} onClick={()=>setSelected(e.id)}><span><b>{e.reference}</b><small>{readable(e.status)}</small></span><strong>{e.name}</strong><small>{e.organiser_name} · {e.venue_name}</small><small>{e.capture_channel&&e.capture_channel!=="organiser_portal"?"Office captured · received "+date(e.date_received):"Online application"} · {date(e.start_date)} to {date(e.end_date)}</small></button>)}{!matched.length&&<p className={styles.empty}>{loading?"Loading cases…":"No case matches this search."}</p>}</div></>}
+    {!isWorkView(section)&&<><div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:10}}><button type="button" aria-pressed={eventPeriod==="active"} onClick={()=>setEventPeriod("active")} style={{border:"1px solid #d8e0eb",borderRadius:7,padding:"7px 12px",background:eventPeriod==="active"?"#eaf0ff":"#fff",color:eventPeriod==="active"?"#001484":"#52647e",fontWeight:700,fontSize:12}}>Active events</button><button type="button" aria-pressed={eventPeriod==="history"} onClick={()=>setEventPeriod("history")} style={{border:"1px solid #d8e0eb",borderRadius:7,padding:"7px 12px",background:eventPeriod==="history"?"#eaf0ff":"#fff",color:eventPeriod==="history"?"#001484":"#52647e",fontWeight:700,fontSize:12}}>Historical events</button><span style={{alignSelf:"center",fontSize:11,color:"#65758d"}}>{eventPeriod==="active"?"Events not yet completed":"Completed events retained for reference"}</span></div><input className={styles.search} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search reference, event, organiser…" aria-label="Search event cases"/><div className={styles.caseList}>{matched.map(e=><button type="button" key={e.id} className={styles.caseItem+" "+(e.id===selected?styles.selected:"")} onClick={()=>setSelected(e.id)}><span><b>{e.reference}</b><small>{readable(e.status)}</small></span><strong>{e.name}</strong><small>{e.organiser_name} · {e.venue_name}</small><small>{e.capture_channel&&e.capture_channel!=="organiser_portal"?"Office captured · received "+date(e.date_received):"Online application"} · {date(e.start_date)} to {date(e.end_date)}</small></button>)}{!matched.length&&<p className={styles.empty}>{loading?"Loading cases…":"No case matches this search."}</p>}</div></>}
     {isWorkView(section)&&<div className={styles.shortList}><h4>Event cases</h4>{events.slice(0,8).map(e=><button type="button" key={e.id} onClick={()=>setSelected(e.id)}>{e.reference} · {e.name}</button>)}{!events.length&&<p>No accessible events yet. Create an application from the main dashboard.</p>}</div>}
    </section>
 
