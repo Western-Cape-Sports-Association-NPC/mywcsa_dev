@@ -1,0 +1,35 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MyWCSA GovApps API",
+    "version": "1.0.0",
+    "description": "Read-only integration API for approved WCSA public organisational information."
+  },
+  "servers": [{ "url": "https://govapps.wcsports.co.za" }],
+  "security": [{ "BearerAuth": [] }],
+  "paths": {
+    "/api/myco/v1": {
+      "get": {
+        "summary": "Get API index",
+        "responses": { "200": { "description": "API index" }, "401": { "description": "Unauthorised" } }
+      }
+    },
+    "/api/myco/v1/organisation": {
+      "get": {
+        "summary": "Get WCSA public organisation profile",
+        "responses": { "200": { "description": "Organisation profile" }, "401": { "description": "Unauthorised" } }
+      }
+    },
+    "/api/myco/v1/capabilities": {
+      "get": {
+        "summary": "Get enabled integration capabilities and restrictions",
+        "responses": { "200": { "description": "Capability list" }, "401": { "description": "Unauthorised" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": { "type": "http", "scheme": "bearer" }
+    }
+  }
+}
