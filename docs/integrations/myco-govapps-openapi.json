@@ -11,7 +11,7 @@
     }
   ],
   "paths": {
-    "/api/govapps/v1": {
+    "/api": {
       "get": {
         "summary": "Public API health and endpoint index",
         "security": [],
@@ -22,7 +22,7 @@
         }
       }
     },
-    "/api/govapps/v1/organisation": {
+    "/api/organisation": {
       "get": {
         "summary": "Read public WCSA organisation profile",
         "security": [],
@@ -33,7 +33,7 @@
         }
       }
     },
-    "/api/govapps/v1/capabilities": {
+    "/api/capabilities": {
       "get": {
         "summary": "Read enabled capabilities and operator role",
         "responses": {
@@ -49,7 +49,7 @@
         }
       }
     },
-    "/api/govapps/v1/requests": {
+    "/api/requests": {
       "get": {
         "summary": "List permitted Command Centre requests",
         "responses": {
@@ -62,7 +62,7 @@
         }
       }
     },
-    "/api/govapps/v1/requests/{id}": {
+    "/api/requests/{id}": {
       "get": {
         "summary": "Read one permitted request",
         "parameters": [
@@ -86,7 +86,7 @@
         }
       }
     },
-    "/api/govapps/v1/allocations": {
+    "/api/allocations": {
       "get": {
         "summary": "List permitted allocations",
         "responses": {
@@ -99,7 +99,7 @@
         }
       }
     },
-    "/api/govapps/v1/commands": {
+    "/api/commands": {
       "post": {
         "summary": "Create or update approved Command Centre records",
         "description": "The shared bearer key authenticates the integration; GovApps role checks and audit events still apply.",
