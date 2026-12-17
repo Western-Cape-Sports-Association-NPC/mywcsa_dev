@@ -1,1 +1,4 @@
-export { GET, POST, runtime, dynamic } from "../../../myco/v1/[[...resource]]/route";
+export { GET, POST } from "../../../myco/v1/[[...resource]]/route";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
