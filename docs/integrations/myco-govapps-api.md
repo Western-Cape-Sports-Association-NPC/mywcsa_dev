@@ -3,7 +3,7 @@
 ## Purpose
 A central, permission-controlled API for authorised applications and services connecting to WCSA GovApps. It is not tied to MyCO or any single client application.
 
-**Production base URL:** https://govapps.wcsports.co.za/api/govapps/v1
+**Production base URL:** https://govapps.wcsports.co.za/api
 
 ## Shared API credential
 WCSA uses one centrally managed shared bearer API key for connected applications. The same key authenticates each approved integration; it does not create additional permissions or bypass GovApps role checks.
@@ -25,17 +25,17 @@ Only these designated WCSA superadmin accounts may register applications or appr
 This allowlist is a governance requirement for the GovApps OAuth connection/consent flow. The API bearer key itself does not implement OAuth login, app registration, or consent. Those OAuth flows must validate the existing GovApps/Auth.js session server-side and must not trust an email supplied by a client. OAuth implementation and end-to-end connection testing remain separate work.
 
 ## Read endpoints
-- `GET /api/govapps/v1` — API health/index (public).
-- `GET /api/govapps/v1/organisation` — public WCSA organisation profile.
-- `GET /api/govapps/v1/capabilities` — enabled operations and access boundaries.
-- `GET /api/govapps/v1/requests` — up to 100 recent Command Centre requests, scoped by operator role.
-- `GET /api/govapps/v1/requests/{id}` — one permitted request.
-- `GET /api/govapps/v1/allocations` — up to 100 recent allocations, scoped by operator role.
+- `GET /api` — API health/index (public).
+- `GET /api/organisation` — public WCSA organisation profile.
+- `GET /api/capabilities` — enabled operations and access boundaries.
+- `GET /api/requests` — up to 100 recent Command Centre requests, scoped by operator role.
+- `GET /api/requests/{id}` — one permitted request.
+- `GET /api/allocations` — up to 100 recent allocations, scoped by operator role.
 
 All protected reads require `Authorization: Bearer <shared-api-key>`.
 
 ## Write endpoint
-`POST /api/govapps/v1/commands` accepts a JSON object with one of these actions:
+`POST /api/commands` accepts a JSON object with one of these actions:
 - `create_request`
 - `update_request`
 - `create_allocation`
@@ -44,7 +44,7 @@ All protected reads require `Authorization: Bearer <shared-api-key>`.
 All writes continue through existing GovApps control RPCs, role/approval checks and audit events. The API cannot grant operator access, create staff credentials, execute arbitrary SQL, or expose restricted HR, payroll, PERSAL, medical/wellness or youth personal records. Allocation records do not remotely issue equipment or licences.
 
 ## Legacy compatibility
-The original `/api/myco/v1` route remains available for existing MyCO tests and integrations. Both route prefixes use the same shared credential and the same operator restrictions.
+The original `/api` route remains available for existing MyCO tests and integrations. Both route prefixes use the same shared credential and the same operator restrictions.
 
 ## Deployment and verification
 1. Set `GOVAPPS_API_KEY` and `GOVAPPS_API_ACTOR_EMAIL` in Vercel Production and Preview.
