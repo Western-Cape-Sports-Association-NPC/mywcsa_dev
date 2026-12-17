@@ -45,10 +45,11 @@ function errorResponse(e:unknown){
 }
 export async function GET(req:NextRequest,ctx:{params:Promise<{resource?:string[]}>}){
  try{
-  if(!authorised(req))return json({ok:false,error:"Unauthorised"},401);
   const {resource=[]}=await ctx.params;const key=resource.join("/").toLowerCase();
-  if(key==="organisation")return json({organisation:{legal_name:"Western Cape Sports Association NPC",abbreviation:"WCSA",registration_number:"2026/693831/08",website:"https://wcsports.co.za",govapps_url:"https://govapps.wcsports.co.za",public_email:"enquiries@wcsports.co.za",public_telephone:"+27 21 869 9021",public_address:"7 Bree Street, Touchstone House, Cape Town, South Africa",slogan:"United. Empowered. Excelling"},source:"WCSA public organisational profile"});
-  if(!key)return json({service:"MyWCSA GovApps API",version:"v1",status:"online",endpoints:["GET /api/myco/v1/organisation","GET /api/myco/v1/capabilities","GET /api/myco/v1/requests","GET /api/myco/v1/requests/{id}","GET /api/myco/v1/allocations","POST /api/myco/v1/commands"]});
+  // Public health/index and public organisation profile: these routes intentionally do not require a bearer token.
+  if(!key)return json({ok:true,service:"MyWCSA GovApps API",version:"v1",status:"online",authentication:"Bearer token required for protected endpoints",endpoints:["GET /api/myco/v1/organisation","GET /api/myco/v1/capabilities","GET /api/myco/v1/requests","GET /api/myco/v1/requests/{id}","GET /api/myco/v1/allocations","POST /api/myco/v1/commands"]});
+  if(key==="organisation")return json({ok:true,organisation:{legal_name:"Western Cape Sports Association NPC",abbreviation:"WCSA",registration_number:"2026/693831/08",website:"https://wcsports.co.za",govapps_url:"https://govapps.wcsports.co.za",public_email:"enquiries@wcsports.co.za",public_telephone:"+27 21 869 9021",public_address:"7 Bree Street, Touchstone House, Cape Town, South Africa",slogan:"United. Empowered. Excelling"},source:"WCSA public organisational profile"});
+  if(!authorised(req))return json({ok:false,error:"Unauthorised"},401);
   const op=await operator();
   if(key==="capabilities")return json({integration:"MyCO",operator_role:op.role,read:["organisation_profile","command_centre_requests","command_centre_allocations"],write:op.role==="viewer"?[]:["create_service_request","update_service_request","create_allocation","update_allocation"],restrictions:["No operator grants or credential management","No payroll, HR, PERSAL, medical/wellness or youth personal records","Database role checks and audit logging remain enabled"]});
   const team=op.role==="bit"||op.role==="ict"?op.role:null;
