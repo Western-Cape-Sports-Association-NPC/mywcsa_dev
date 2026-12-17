@@ -20,7 +20,7 @@ function fail(status:number,message:string):never{ throw Object.assign(new Error
 function positiveId(v:unknown){ return Number.isSafeInteger(Number(v)) && Number(v)>0 ? Number(v) : null; }
 function authorised(req:NextRequest){
  const expected=process.env.MYCO_GOVAPPS_API_KEY?.trim();
- const supplied=req.headers.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+ const supplied=req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
  if(!expected||!supplied)return false;
  const a=Buffer.from(expected),b=Buffer.from(supplied);
  return a.length===b.length&&timingSafeEqual(a,b);
@@ -33,7 +33,7 @@ async function db<T>(path:string):Promise<T>{
 }
 async function operator(){
  const email=process.env.MYCO_GOVAPPS_ACTOR_EMAIL?.trim().toLowerCase();
- if(!email||!/^[^\\s@]+@wcsports\\.co\\.za$/.test(email))fail(503,"The MyCO integration operator has not been configured.");
+ if(!email||!/^[^\s@]+@wcsports\.co\.za$/.test(email))fail(503,"The MyCO integration operator has not been configured.");
  const rows=await db<Array<{email:string;role:ControlRole;active:boolean}>>("govapps_control_operators?select=email,role,active&email=eq."+encodeURIComponent(email)+"&active=eq.true&limit=1");
  const op=rows[0];
  if(!op||!roles.includes(op.role))fail(403,"The MyCO integration operator is not active or authorised.");
@@ -52,7 +52,7 @@ export async function GET(req:NextRequest,ctx:{params:Promise<{resource?:string[
   const op=await operator();
   if(key==="capabilities")return json({integration:"MyCO",operator_role:op.role,read:["organisation_profile","command_centre_requests","command_centre_allocations"],write:op.role==="viewer"?[]:["create_service_request","update_service_request","create_allocation","update_allocation"],restrictions:["No operator grants or credential management","No payroll, HR, PERSAL, medical/wellness or youth personal records","Database role checks and audit logging remain enabled"]});
   const team=op.role==="bit"||op.role==="ict"?op.role:null;
-  if(key==="requests"||/^requests\\/[1-9]\\d*$/.test(key)){
+  if(key==="requests"||/^requests\/[1-9]\d*$/.test(key)){
    const id=key.split("/")[1];
    const q=new URLSearchParams({select:"id,kind,title,description,priority,team,status,assignee,external_reference,created_at,updated_at",order:"created_at.desc",limit:id?"1":"100"});
    if(id)q.set("id","eq."+id);if(team)q.set("team","eq."+team);
@@ -79,16 +79,16 @@ export async function POST(req:NextRequest){
   const action=val(p,"action"),actor=op.email;let result:unknown;
   if(action==="create_request"){
    const kind=val(p,"kind"),title=val(p,"title"),description=val(p,"description"),priority=val(p,"priority")||"normal",target=val(p,"target_email").toLowerCase(),wcsaId=val(p,"wcsa_id");
-   if(!kinds.includes(kind)||title.length<5||title.length>140||description.length<10||description.length>4000||!priorities.includes(priority)||(target&&(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(target)||target.length>254))||wcsaId.length>80)fail(400,"Review the request type, title, details and target information.");
+   if(!kinds.includes(kind)||title.length<5||title.length>140||description.length<10||description.length>4000||!priorities.includes(priority)||(target&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)||target.length>254))||wcsaId.length>80)fail(400,"Review the request type, title, details and target information.");
    if((kind==="staff_account"||kind==="business_partner")&&!target)fail(400,"An email address is required for account requests.");
    result=await controlRpc("govapps_control_create_request",{p_actor:actor,p_kind:kind,p_title:title,p_description:description,p_target_email:target||null,p_wcsa_id:wcsaId||null,p_priority:priority});
   }else if(action==="update_request"){
    const id=positiveId(p.id),status=val(p,"status"),team=val(p,"team"),assignee=val(p,"assignee").toLowerCase(),external=val(p,"external_reference");
-   if(!id||!statuses.includes(status)||!teams.includes(team)||(assignee&&!/^[^\\s@]+@wcsports\\.co\\.za$/i.test(assignee))||external.length>160)fail(400,"Check the request ID, status, team, assignee and confirmation reference.");
+   if(!id||!statuses.includes(status)||!teams.includes(team)||(assignee&&!/^[^\s@]+@wcsports\.co\.za$/i.test(assignee))||external.length>160)fail(400,"Check the request ID, status, team, assignee and confirmation reference.");
    result=await controlRpc("govapps_control_update_request",{p_actor:actor,p_request_id:id,p_status:status,p_team:team,p_assignee:assignee||null,p_external_reference:external||null});
   }else if(action==="create_allocation"){
    const category=val(p,"category"),item=val(p,"item_name"),recipient=val(p,"recipient_email").toLowerCase(),tag=val(p,"asset_tag"),note=val(p,"note"),linked=p.reference_request_id?positiveId(p.reference_request_id):null;
-   if(!categories.includes(category)||item.length<3||item.length>140||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)||recipient.length>254||tag.length>100||note.length>1500||(p.reference_request_id&&!linked))fail(400,"Check the allocation category, item, recipient and reference details.");
+   if(!categories.includes(category)||item.length<3||item.length>140||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||recipient.length>254||tag.length>100||note.length>1500||(p.reference_request_id&&!linked))fail(400,"Check the allocation category, item, recipient and reference details.");
    result=await controlRpc("govapps_control_create_allocation",{p_actor:actor,p_category:category,p_item_name:item,p_recipient_email:recipient,p_asset_tag:tag||null,p_note:note,p_request_id:linked});
   }else if(action==="update_allocation"){
    const id=positiveId(p.id),status=val(p,"status");if(!id||!allocationStatuses.includes(status))fail(400,"Invalid allocation ID or status.");
