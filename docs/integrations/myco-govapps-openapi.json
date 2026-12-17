@@ -2,34 +2,138 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MyWCSA GovApps API",
-    "version": "1.0.0",
-    "description": "Read-only integration API for approved WCSA public organisational information."
+    "version": "1.1.0",
+    "description": "Role-controlled MyCO integration for approved Command Centre reads and writes."
   },
-  "servers": [{ "url": "https://govapps.wcsports.co.za" }],
-  "security": [{ "BearerAuth": [] }],
+  "servers": [
+    {
+      "url": "https://govapps.wcsports.co.za"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
   "paths": {
-    "/api/myco/v1": {
-      "get": {
-        "summary": "Get API index",
-        "responses": { "200": { "description": "API index" }, "401": { "description": "Unauthorised" } }
-      }
-    },
     "/api/myco/v1/organisation": {
       "get": {
-        "summary": "Get WCSA public organisation profile",
-        "responses": { "200": { "description": "Organisation profile" }, "401": { "description": "Unauthorised" } }
+        "summary": "Read WCSA organisation profile",
+        "responses": {
+          "200": {
+            "description": "Organisation profile"
+          }
+        }
       }
     },
     "/api/myco/v1/capabilities": {
       "get": {
-        "summary": "Get enabled integration capabilities and restrictions",
-        "responses": { "200": { "description": "Capability list" }, "401": { "description": "Unauthorised" } }
+        "summary": "Read enabled capabilities and operator role",
+        "responses": {
+          "200": {
+            "description": "Capabilities"
+          },
+          "403": {
+            "description": "Operator not authorised"
+          }
+        }
+      }
+    },
+    "/api/myco/v1/requests": {
+      "get": {
+        "summary": "List permitted Command Centre requests",
+        "responses": {
+          "200": {
+            "description": "Request list"
+          }
+        }
+      }
+    },
+    "/api/myco/v1/requests/{id}": {
+      "get": {
+        "summary": "Read one permitted request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/myco/v1/allocations": {
+      "get": {
+        "summary": "List permitted allocations",
+        "responses": {
+          "200": {
+            "description": "Allocation list"
+          }
+        }
+      }
+    },
+    "/api/myco/v1/commands": {
+      "post": {
+        "summary": "Create or update approved Command Centre records",
+        "description": "Actions: create_request, update_request, create_allocation, update_allocation. GovApps role checks and audit events apply.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "create_request",
+                      "update_request",
+                      "create_allocation",
+                      "update_allocation"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Command completed"
+          },
+          "400": {
+            "description": "Invalid command"
+          },
+          "401": {
+            "description": "Unauthorised"
+          },
+          "403": {
+            "description": "Role does not permit this action"
+          }
+        }
       }
     }
   },
   "components": {
     "securitySchemes": {
-      "BearerAuth": { "type": "http", "scheme": "bearer" }
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
     }
   }
 }
