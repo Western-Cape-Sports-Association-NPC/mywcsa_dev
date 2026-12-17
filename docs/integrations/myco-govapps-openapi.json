@@ -1,24 +1,31 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "MyWCSA GovApps API",
-    "version": "1.1.0",
-    "description": "Role-controlled MyCO integration for approved Command Centre reads and writes."
+    "title": "WCSA GovApps General API",
+    "version": "1.0.0",
+    "description": "Central, role-controlled API for authorised WCSA GovApps integrations. One shared bearer key; existing GovApps operator roles and audit controls remain authoritative."
   },
   "servers": [
     {
       "url": "https://govapps.wcsports.co.za"
     }
   ],
-  "security": [
-    {
-      "BearerAuth": []
-    }
-  ],
   "paths": {
-    "/api/myco/v1/organisation": {
+    "/api/govapps/v1": {
       "get": {
-        "summary": "Read WCSA organisation profile",
+        "summary": "Public API health and endpoint index",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "API status"
+          }
+        }
+      }
+    },
+    "/api/govapps/v1/organisation": {
+      "get": {
+        "summary": "Read public WCSA organisation profile",
+        "security": [],
         "responses": {
           "200": {
             "description": "Organisation profile"
@@ -26,12 +33,15 @@
         }
       }
     },
-    "/api/myco/v1/capabilities": {
+    "/api/govapps/v1/capabilities": {
       "get": {
         "summary": "Read enabled capabilities and operator role",
         "responses": {
           "200": {
             "description": "Capabilities"
+          },
+          "401": {
+            "description": "Unauthorised"
           },
           "403": {
             "description": "Operator not authorised"
@@ -39,17 +49,20 @@
         }
       }
     },
-    "/api/myco/v1/requests": {
+    "/api/govapps/v1/requests": {
       "get": {
         "summary": "List permitted Command Centre requests",
         "responses": {
           "200": {
             "description": "Request list"
+          },
+          "401": {
+            "description": "Unauthorised"
           }
         }
       }
     },
-    "/api/myco/v1/requests/{id}": {
+    "/api/govapps/v1/requests/{id}": {
       "get": {
         "summary": "Read one permitted request",
         "parameters": [
@@ -73,20 +86,23 @@
         }
       }
     },
-    "/api/myco/v1/allocations": {
+    "/api/govapps/v1/allocations": {
       "get": {
         "summary": "List permitted allocations",
         "responses": {
           "200": {
             "description": "Allocation list"
+          },
+          "401": {
+            "description": "Unauthorised"
           }
         }
       }
     },
-    "/api/myco/v1/commands": {
+    "/api/govapps/v1/commands": {
       "post": {
         "summary": "Create or update approved Command Centre records",
-        "description": "Actions: create_request, update_request, create_allocation, update_allocation. GovApps role checks and audit events apply.",
+        "description": "The shared bearer key authenticates the integration; GovApps role checks and audit events still apply.",
         "requestBody": {
           "required": true,
           "content": {
@@ -135,5 +151,10 @@
         "scheme": "bearer"
       }
     }
-  }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ]
 }
