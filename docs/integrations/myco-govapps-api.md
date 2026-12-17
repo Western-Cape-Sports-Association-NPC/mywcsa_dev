@@ -1,49 +1,56 @@
-# MyCO and MyWCSA GovApps API
+# WCSA GovApps General API
 
 ## Purpose
-A permission-controlled integration interface for MyCO to read approved Command Centre operational records and perform approved ServiceDesk, e-Innovation, BiT and ICT actions.
+A central, permission-controlled API for authorised applications and services connecting to WCSA GovApps. It is not tied to MyCO or any single client application.
 
-Base path: /api/myco/v1
+**Production base URL:** https://govapps.wcsports.co.za/api/govapps/v1
 
-## Authentication and operator identity
-Every request requires Authorization: Bearer MYCO_GOVAPPS_API_KEY.
+## Shared API credential
+WCSA uses one centrally managed shared bearer API key for connected applications. The same key authenticates each approved integration; it does not create additional permissions or bypass GovApps role checks.
 
-Configure two server-only Vercel environment variables for the intended deployment:
-- MYCO_GOVAPPS_API_KEY: random secret of at least 32 bytes.
-- MYCO_GOVAPPS_ACTOR_EMAIL: dedicated WCSA staff operator identity already approved and active in govapps_control_operators.
+Configure these server-only Vercel environment variables:
+- `GOVAPPS_API_KEY`: a cryptographically random secret of at least 32 bytes. Keep it server-side and share only with approved server-to-server integrations.
+- `GOVAPPS_API_ACTOR_EMAIL`: an existing, active WCSA GovApps control-operator identity approved for API activity.
 
-The API key authenticates the integration. The configured operator email is checked against the live GovApps operator register on every request. The database's existing role rules remain authoritative. Do not configure MyCO as a director unless that authority has been formally approved. A viewer role is read-only; departmental roles are limited to their team for requests and allocations. Mutations use existing GovApps database functions and audit events under the dedicated integration operator identity.
+For backward compatibility, the previous `MYCO_GOVAPPS_API_KEY` and `MYCO_GOVAPPS_ACTOR_EMAIL` variable names remain accepted as fallbacks. Set the new names before removing the legacy variables.
 
-Never put credentials in source control, browser code, prompts or chat messages. Share the key only through a secure MyCO connection flow after MyCO confirms it supports custom REST API connections.
+The configured operator is checked against the live `govapps_control_operators` register on every protected request. Existing database role rules remain authoritative. A shared key is not a super-admin credential: the current integration actor's role and team restrictions still apply. Do not grant the API actor broader privileges merely to make an integration work.
+
+## Connection governance
+Only these designated WCSA superadmin accounts may register applications or approve OAuth connections:
+- `ebranch@wcsports.co.za`
+- `communications@wcsports.co.za`
+- `zaylin@wcsports.co.za`
+
+This allowlist is a governance requirement for the GovApps OAuth connection/consent flow. The API bearer key itself does not implement OAuth login, app registration, or consent. Those OAuth flows must validate the existing GovApps/Auth.js session server-side and must not trust an email supplied by a client. OAuth implementation and end-to-end connection testing remain separate work.
 
 ## Read endpoints
-- GET /api/myco/v1 — API index.
-- GET /api/myco/v1/organisation — public WCSA organisation profile.
-- GET /api/myco/v1/capabilities — enabled operations and access boundaries.
-- GET /api/myco/v1/requests — up to 100 recent Command Centre requests, scoped by operator role.
-- GET /api/myco/v1/requests/{id} — one permitted request.
-- GET /api/myco/v1/allocations — up to 100 recent allocations, scoped by operator role.
+- `GET /api/govapps/v1` — API health/index (public).
+- `GET /api/govapps/v1/organisation` — public WCSA organisation profile.
+- `GET /api/govapps/v1/capabilities` — enabled operations and access boundaries.
+- `GET /api/govapps/v1/requests` — up to 100 recent Command Centre requests, scoped by operator role.
+- `GET /api/govapps/v1/requests/{id}` — one permitted request.
+- `GET /api/govapps/v1/allocations` — up to 100 recent allocations, scoped by operator role.
 
-Viewer role receives a reduced request summary. Staff personal records, PERSAL, HR, payroll, banking, medical/wellness, disciplinary and youth/student personal records are not exposed.
+All protected reads require `Authorization: Bearer <shared-api-key>`.
 
 ## Write endpoint
-POST /api/myco/v1/commands accepts one JSON object with an action.
+`POST /api/govapps/v1/commands` accepts a JSON object with one of these actions:
+- `create_request`
+- `update_request`
+- `create_allocation`
+- `update_allocation`
 
-Supported actions:
-- create_request: create a Command Centre request with kind, title, description, priority and optional target email/WCSA ID.
-- update_request: update an existing request's status, team, assignee and external confirmation reference.
-- create_allocation: record an equipment/software/licence/access allocation after actual fulfilment.
-- update_allocation: update an allocation status (allocated, returned, retired or revoked).
+All writes continue through existing GovApps control RPCs, role/approval checks and audit events. The API cannot grant operator access, create staff credentials, execute arbitrary SQL, or expose restricted HR, payroll, PERSAL, medical/wellness or youth personal records. Allocation records do not remotely issue equipment or licences.
 
-The database enforces team, approval and completion rules. MyCO cannot grant operator access, create staff credentials, issue Microsoft accounts/licences, execute arbitrary SQL, or delete records. Allocation entries record actual fulfilment; they do not remotely issue equipment or licences.
+## Legacy compatibility
+The original `/api/myco/v1` route remains available for existing MyCO tests and integrations. Both route prefixes use the same shared credential and the same operator restrictions.
 
-## Deployment checklist
-1. Confirm a dedicated MyCO integration operator has been approved and provisioned in govapps_control_operators.
-2. Set the two environment variables in Vercel for the intended environment.
-3. Deploy the matching branch and verify unauthorised requests return 401.
-4. Verify the configured operator is active and its role returns from /capabilities.
-5. Test read endpoints and the four write actions with non-production/test records first.
-6. Confirm MyCO's supported custom connector method before sharing the API key.
+## Deployment and verification
+1. Set `GOVAPPS_API_KEY` and `GOVAPPS_API_ACTOR_EMAIL` in Vercel Production and Preview.
+2. Deploy the commit containing the general route.
+3. Verify the public index returns `200`, a protected endpoint without a bearer key returns `401`, and a valid key returns only the configured operator's permitted data.
+4. Test write actions with non-production/test records first.
+5. Confirm the external application's supported connector method before sharing the key securely.
 
-## MyCO connection status
-A GovApps API and OpenAPI description do not automatically create a MyCO connection. MyCO must support custom REST/OpenAPI connectors or approve a partner integration. Do not assume a generic connector is available until confirmed with MyCO.
+Do not claim a third-party app is connected until its authentication and read/write tests have passed.
