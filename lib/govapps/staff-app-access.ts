@@ -19,7 +19,7 @@ import { getPersalOfficial } from "@/lib/persal/server";
  */
 export type StaffAppSlug =
   | "workhub" | "msuite" | "control" | "persal" | "ams" | "cams"
-  | "wcda-events" | "applications" | "csd" | "membership";
+  | "wcda-events" | "applications" | "csd" | "membership" | "konnecthub";
 
 const staffBaseline: StaffAppSlug[] = ["workhub", "msuite", "cams"];
 
@@ -90,7 +90,7 @@ export async function authorisedStaffApps(user: {email?:string|null;authProvider
   // PERSAL stays Entra-bound even for users with a separate password login.
   if (user?.authProvider === "microsoft-entra-id" && persal) allowed.add("persal");
   for (const entry of special) {
-    if (["applications","csd","membership"].includes(entry.app_slug)) allowed.add(entry.app_slug);
+    if (["applications","csd","membership","konnecthub"].includes(entry.app_slug)) allowed.add(entry.app_slug);
   }
   return allowed;
 }
