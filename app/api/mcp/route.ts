@@ -109,7 +109,7 @@ export async function POST(req:NextRequest) {
   try {
     const gate=await callApi(req,identity.email,"capabilities");
     const data=gate.data as {operator_role?:string};
-    if(!gate.ok || data?.operator_role!=="einnovation") return json({error:"forbidden",error_description:"This MCP server is restricted to active EIC operators."},403);
+    if(!gate.ok || !["ict","einnovation"].includes(String(data?.operator_role||""))) return json({error:"forbidden",error_description:"This MCP server is restricted to active EIC operators and the ICT Directorate leadership responsible for the EIC."},403);
   } catch { return json({error:"service_unavailable",error_description:"The EIC operator authorization service is unavailable."},503); }
   const raw=await req.text();
   if(raw.length>MAX_BODY) return json({error:"Request too large"},413);
@@ -121,7 +121,7 @@ export async function POST(req:NextRequest) {
   if(message.method==="initialize") return rpc(message.id,{
     protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false}},
     serverInfo:{name:"wcsa-govapps-mcp",version:"2.0.0"},
-    instructions:"WCSA GovApps MCP. Every request is authenticated with a WCSA Microsoft Entra delegated access token. The verified user's email is mapped to an active GovApps operator on every API call; application-level permissions, team restrictions, database RPC checks and audit logging remain authoritative. App catalogue entries are navigation metadata, not grants. Only exposed operations are available; do not infer access to a module from its presence in the catalogue."
+    instructions:"WCSA GovApps MCP. Every request is authenticated with a WCSA Microsoft Entra delegated access token. The verified user's email is mapped to an active GovApps operator on every API call; application-level permissions, team restrictions, database RPC checks and audit logging remain authoritative. App catalogue entries are navigation metadata, not grants. The EIC operates under the ICT Directorate. Active ICT Directorate leadership and active EIC operators are admitted at the MCP boundary; underlying module permissions remain authoritative. Only exposed operations are available; do not infer access to a module from its presence in the catalogue."
   });
   if(message.method==="ping") return rpc(message.id,{});
   if(message.method==="resources/list") return rpc(message.id,{resources:[
