@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const PROTOCOL_VERSION = "2025-03-26";
+const MAX_BODY = 32_000;
+const headers = { "Cache-Control": "no-store, private", Vary: "Cookie", "MCP-Protocol-Version": PROTOCOL_VERSION };
+type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+type Args = Record<string, unknown>;
+function json(body: unknown, status = 200, extra: Record<string,string> = {}) { return NextResponse.json(body,{status,headers:{...headers,...extra}}); }
+function rpc(id: Rpc["id"], result: unknown) { return json({jsonrpc:"2.0",id:id??null,result}); }
+function rpcError(id: Rpc["id"], code: number, message: string) { return json({jsonrpc:"2.0",id:id??null,error:{code,message}},200); }
+function result(value: unknown, isError = false) { return {content:[{type:"text",text:JSON.stringify(value,null,2)}],isError}; }
+
 async function authenticate(): Promise<{email:string;scopes:Set<string>}|null> {
   try {
     const session = await auth();
