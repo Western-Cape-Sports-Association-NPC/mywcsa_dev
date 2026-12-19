@@ -36,6 +36,11 @@ Set these in the existing GovApps Vercel project, for Preview and Production as 
 
 The existing internal API also accepts the legacy `MYCO_GOVAPPS_API_KEY` fallback. Keep secrets server-only. Do not configure `GOVAPPS_MCP_ALLOWED_EMAILS`: access is determined by the live operator record, not a static email allowlist.
 
+
+### Supabase environment isolation
+
+The internal GovApps API uses the server-only `SUPABASE_URL` and `SUPABASE_SECRET_KEY` configured for the deployment environment. Production currently has these values; the Vercel project inventory shows no general Preview values (the existing preview URL is branch-scoped to a separate CAMS branch). Before runtime testing this MCP branch, configure an isolated non-production Supabase project and add branch-scoped Preview values for `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Do not copy the production service-role secret into a preview deployment.
+
 ## User identity and authorisation
 
 Each MCP request must carry a valid WCSA Entra delegated access token. The server derives the user's WCSA email from the signed token and forwards it over the server-only internal API channel as `X-GovApps-Actor-Email`. The API looks up that exact email in `govapps_control_operators` and rejects users who are missing, inactive or outside the allowed role set. It does not silently substitute a shared service operator for MCP requests.
