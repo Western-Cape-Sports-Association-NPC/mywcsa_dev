@@ -10,9 +10,8 @@ create table if not exists public.konnecthub_organisations (
  updated_at timestamptz not null default now()
 );
 insert into public.konnecthub_organisations(code,name) values
- ('WCSA','Western Cape Sports Association'),('IKM','Indigenous Knowledge Management'),
- ('WCDA','Western Cape Development Association'),('WCOB','Western Cape Office of the Board'),
- ('WCSSA','Western Cape Schools Sports Association')
+ ('WCSA','Western Cape Sports Association'),('IKM','IKM'),
+ ('WCDA','WCDA'),('WCOB','WCOB'),('WCSSA','WCSSA')
 on conflict(code) do update set name=excluded.name,updated_at=now();
 alter table public.konnecthub_vacancies
  add column if not exists organisation_id uuid,
