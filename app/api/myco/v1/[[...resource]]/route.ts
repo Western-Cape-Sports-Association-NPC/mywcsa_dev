@@ -37,6 +37,7 @@ async function operator(req:NextRequest){
  const rows=await db<Array<{email:string;role:ControlRole;active:boolean}>>("govapps_control_operators?select=email,role,active&email=eq."+encodeURIComponent(email)+"&active=eq.true&limit=1");
  const op=rows[0];
  if(!op||!roles.includes(op.role))fail(403,"The GovApps API operator is not active or authorised.");
+ if(req.headers.get("x-govapps-integration")==="eic-mcp" && op.role!=="einnovation")fail(403,"The GovApps MCP integration is restricted to active EIC operators.");
  return op;
 }
 function errorResponse(e:unknown){
