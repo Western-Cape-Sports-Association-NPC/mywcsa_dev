@@ -39,7 +39,9 @@ export default function PortalShell({official,children}:{official:Official;child
       <Link href="/persal" className={"persal-navlink "+(pathname==="/persal"?"is-active":"")}><span>▦</span> Home & Command Centre</Link>
       <div className="persal-navcaption">ADMINISTRATION MODULES</div>
       {persalModules.map(m=><Link key={m.slug} href={"/persal/"+m.slug} className={"persal-navlink "+(pathname.startsWith("/persal/"+m.slug)?"is-active":"")}><span>{m.icon}</span>{m.name}</Link>)}
-      <div className="persal-sidefoot">WESTERN CAPE SPORTS ASSOCIATION NPC<br/><small>Internal personnel & payroll administration</small></div>
+      <div className="persal-navcaption">RECRUITMENT</div>
+      <Link href="/persal/recruitment" className={"persal-navlink "+(pathname==="/persal/recruitment"?"is-active":"")}><span>▣</span>Vacancies & Applications</Link>
+      <div className="persal-sidefoot">WESTERN CAPE SPORTS ASSOCIATION NPC<br/><small>Internal personnel & payroll administration</small><br/><small>eBranch support: <a href="mailto:ebranch@wcsports.co.za">ebranch@wcsports.co.za</a></small></div>
     </aside>
     <div className="persal-body">
       <header className="persal-header">
@@ -48,7 +50,7 @@ export default function PortalShell({official,children}:{official:Official;child
         <div className="persal-user"><span className="persal-avatar">{official.name.charAt(0)}</span><span><strong>{official.name}</strong><small>{official.title}</small></span></div>
         <Link className="persal-launcher" href="/my-apps">GovApps ↗</Link>
       </header>
-      <div className="persal-mobile-nav"><Link href="/persal">Home</Link>{persalModules.map(m=><Link key={m.slug} href={"/persal/"+m.slug}>{m.name}</Link>)}</div>
+      <div className="persal-mobile-nav"><Link href="/persal">Home</Link>{persalModules.map(m=><Link key={m.slug} href={"/persal/"+m.slug}>{m.name}</Link>)}<Link href="/persal/recruitment">Recruitment</Link></div>
       <main className="persal-content">
         <div className="persal-search-wrap">
           <form className="persal-global-search" onSubmit={findEmployee}><label className="sr-only" htmlFor="persal-search">Search employee by name or PERSAL number</label><span aria-hidden>⌕</span><input id="persal-search" value={query} onChange={e=>{setQuery(e.target.value);setSearched(false);}} placeholder="Search authorised employees by name or PERSAL number" /><button type="submit">Search</button></form>
