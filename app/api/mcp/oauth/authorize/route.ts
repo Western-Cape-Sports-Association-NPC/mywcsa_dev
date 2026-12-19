@@ -14,9 +14,9 @@ async function operatorAllowed(origin:string,email:string) {
 }
 export async function GET(request:NextRequest) {
   const q=request.nextUrl.searchParams;
-  const clientId=q.get("client_id")||"", redirectUri=q.get("redirect_uri")||"", challenge=q.get("code_challenge")||"", method=q.get("code_challenge_method")||"", state=q.get("state")||"";
+  const responseType=q.get("response_type")||"", clientId=q.get("client_id")||"", redirectUri=q.get("redirect_uri")||"", challenge=q.get("code_challenge")||"", method=q.get("code_challenge_method")||"", state=q.get("state")||"";
   const fail=(error:string)=>NextResponse.json({error},{status:400});
-  if(!clientId||!redirectUri||!challenge||method!=="S256"||!state||state.length>512||!/^[A-Za-z0-9_-]{43,128}$/.test(challenge))return fail("invalid_request");
+  if(responseType!=="code"||!clientId||!redirectUri||!challenge||method!=="S256"||!state||state.length>512||!/^[A-Za-z0-9_-]{43,128}$/.test(challenge))return fail("invalid_request");
   const clients=await db<Client[]>("govapps_mcp_oauth_clients?select=client_id,redirect_uris&client_id=eq."+encodeURIComponent(clientId));
   const client=clients[0];
   if(!client||!client.redirect_uris.includes(redirectUri)||!validRedirectUri(redirectUri))return fail("invalid_client_or_redirect_uri");
