@@ -116,6 +116,22 @@ export async function POST(req:NextRequest) {
     instructions:"WCSA GovApps MCP. Every request is authenticated with a WCSA Microsoft Entra delegated access token. The verified user's email is mapped to an active GovApps operator on every API call; application-level permissions, team restrictions, database RPC checks and audit logging remain authoritative. App catalogue entries are navigation metadata, not grants. Only exposed operations are available; do not infer access to a module from its presence in the catalogue."
   });
   if(message.method==="ping") return rpc(message.id,{});
+  if(message.method==="resources/list") return rpc(message.id,{resources:[
+    {uri:"govapps://organisation",name:"WCSA organisation profile",description:"Public legal and contact profile.",mimeType:"application/json"},
+    {uri:"govapps://applications",name:"GovApps application catalogue",description:"Active launcher metadata; catalogue visibility is not an access grant.",mimeType:"application/json"},
+    {uri:"govapps://capabilities",name:"Current GovApps operator capabilities",description:"The signed-in operator's role and API restrictions.",mimeType:"application/json"}
+  ]});
+  if(message.method==="resources/read"){
+    if(!identity.scopes.has("govapps.read")) return rpc(message.id,result({error:"Insufficient OAuth scope.",required_scope:"govapps.read"},true));
+    const uri=typeof params.uri==="string"?params.uri:"";
+    const map:Record<string,string>={"govapps://organisation":"organisation","govapps://applications":"apps","govapps://capabilities":"capabilities"};
+    const path=map[uri];
+    if(!path) return rpcError(message.id,-32602,"Unknown GovApps resource URI.");
+    try {
+      const response=await callApi(req,identity.email,path);
+      return rpc(message.id,{contents:[{uri,mimeType:"application/json",text:JSON.stringify(response.data,null,2)}]});
+    } catch {return rpc(message.id,result({error:"GovApps is temporarily unavailable."},true));}
+  }
   if(message.method==="tools/list") return rpc(message.id,{tools:toolDefinitions.map(({scope,readOnly,...tool})=>({...tool,annotations:{readOnlyHint:readOnly,destructiveHint:false,openWorldHint:false}}))});
   if(message.method==="tools/call") {
     const name=typeof params.name==="string"?params.name:"";
