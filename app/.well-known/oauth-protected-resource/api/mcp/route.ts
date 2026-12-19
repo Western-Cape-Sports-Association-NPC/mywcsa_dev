@@ -1,1 +1,1 @@
-export { GET, dynamic } from "../../../.well-known/oauth-protected-resource/route";
+export { GET, dynamic } from "../../route";
