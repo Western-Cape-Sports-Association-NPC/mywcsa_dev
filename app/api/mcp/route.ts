@@ -1,63 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createPublicKey, verify as verifySignature } from "node:crypto";
+import { auth } from "@/auth";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-const PROTOCOL_VERSION = "2025-03-26";
-const MAX_BODY = 32_000;
-const headers = { "Cache-Control": "no-store, private", Vary: "Authorization", "MCP-Protocol-Version": PROTOCOL_VERSION };
-type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
-type Args = Record<string, unknown>;
-type Claims = { aud?: string; iss?: string; tid?: string; exp?: number; nbf?: number; scp?: string; preferred_username?: string; upn?: string; email?: string; azp?: string };
-type Jwk = { kid: string; n: string; e: string; kty: string };
-let jwksCache: { tenant: string; expires: number; keys: Jwk[] } | undefined;
-
-function json(body: unknown, status = 200, extra: Record<string,string> = {}) { return NextResponse.json(body,{status,headers:{...headers,...extra}}); }
-function rpc(id: Rpc["id"], result: unknown) { return json({jsonrpc:"2.0",id:id??null,result}); }
-function rpcError(id: Rpc["id"], code: number, message: string) { return json({jsonrpc:"2.0",id:id??null,error:{code,message}},200); }
-function result(value: unknown, isError = false) { return {content:[{type:"text",text:JSON.stringify(value,null,2)}],isError}; }
-const decode = (value: string) => Buffer.from(value,"base64url");
-
-async function signingKeys(tenant: string, forceRefresh = false): Promise<Jwk[]> {
-  if(!forceRefresh && jwksCache?.tenant===tenant && jwksCache.expires>Date.now()) return jwksCache.keys;
-  const discovery=await fetch(`https://login.microsoftonline.com/${tenant}/v2.0/.well-known/openid-configuration`,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
-  if(!discovery.ok) throw new Error("Microsoft identity discovery is unavailable.");
-  const metadata=await discovery.json() as {jwks_uri?:string};
-  if(!metadata.jwks_uri) throw new Error("Microsoft signing-key metadata is unavailable.");
-  const response=await fetch(metadata.jwks_uri,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
-  if(!response.ok) throw new Error("Microsoft signing keys are unavailable.");
-  const data=await response.json() as {keys?:Jwk[]};
-  const keys=Array.isArray(data.keys)?data.keys:[];
-  jwksCache={tenant,keys,expires:Date.now()+60*60*1000};
-  return keys;
-}
-async function authenticate(req: NextRequest): Promise<{email:string;scopes:Set<string>}|null> {
-  const tenant=process.env.GOVAPPS_ENTRA_TENANT_ID?.trim();
-  const audience=process.env.GOVAPPS_ENTRA_API_AUDIENCE?.trim();
-  const token=req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
-  if(!tenant||!audience||!token) return null;
-  const parts=token.split(".");
-  if(parts.length!==3) return null;
+async function authenticate(): Promise<{email:string;scopes:Set<string>}|null> {
   try {
-    const header=JSON.parse(decode(parts[0]).toString("utf8")) as {alg?:string;kid?:string};
-    const claims=JSON.parse(decode(parts[1]).toString("utf8")) as Claims;
-    const now=Math.floor(Date.now()/1000), skew=120;
-    if(header.alg!=="RS256"||!header.kid||claims.tid!==tenant||claims.aud!==audience||
-      claims.iss!==`https://login.microsoftonline.com/${tenant}/v2.0`||
-      typeof claims.exp!=="number"||claims.exp<=now-skew||
-      (typeof claims.nbf==="number"&&claims.nbf>now+skew)) return null;
-    let keys=await signingKeys(tenant);
-    let jwk=keys.find(k=>k.kid===header.kid&&k.kty==="RSA");
-    if(!jwk){keys=await signingKeys(tenant,true);jwk=keys.find(k=>k.kid===header.kid&&k.kty==="RSA");}
-    if(!jwk) return null;
-    const key=createPublicKey({key:{kty:jwk.kty,n:jwk.n,e:jwk.e},format:"jwk"});
-    if(!verifySignature("RSA-SHA256",Buffer.from(parts[0]+"."+parts[1]),key,decode(parts[2]))) return null;
-    const email=(claims.preferred_username||claims.upn||claims.email||"").trim().toLowerCase();
-    if(!/^[^\s@]+@wcsports\.co\.za$/.test(email)) return null;
-    const clientAllowlist=(process.env.GOVAPPS_MCP_ALLOWED_CLIENT_IDS||"").split(",").map(x=>x.trim()).filter(Boolean);
-    if(clientAllowlist.length && (!claims.azp||!clientAllowlist.includes(claims.azp))) return null;
-    return {email,scopes:new Set((claims.scp||"").split(/\s+/).filter(Boolean))};
-  } catch { return null; }
+    const session = await auth();
+    const user = session?.user as (typeof session.user & {authProvider?:string}) | undefined;
+    const email = String(user?.email || "").trim().toLowerCase();
+    // MCP accepts only native GovApps staff-password sessions.
+    if (!user || user.authProvider !== "staff-password" || !/^[^\s@]+@wcsports\.co\.za$/.test(email)) return null;
+    return {email,scopes:new Set(["govapps.read","govapps.write"])};
+  } catch {
+    return null;
+  }
 }
 
 const toolDefinitions = [
@@ -101,10 +55,9 @@ async function execute(req:NextRequest,email:string,name:string,args:Args) {
   return result(response.data,!response.ok);
 }
 export async function POST(req:NextRequest) {
-  const identity=await authenticate(req);
-  if(!identity) return json({error:"unauthorized",error_description:"A valid WCSA Microsoft Entra access token for this GovApps resource is required."},401,{
-    "WWW-Authenticate":'Bearer authorization_uri="https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize", resource_metadata="https://govapps.wcsports.co.za/.well-known/oauth-protected-resource/api/mcp"'
-  });
+  const identity=await authenticate();
+  if(!identity) return json({error:"unauthorized",error_description:"Sign in to GovApps using your WCSA staff email and password. MCP accepts native staff-password sessions only."},401,{
+      });
   // EIC-only gate: check the verified caller against the live operator registry before handling any MCP method, including initialize and discovery.
   try {
     const gate=await callApi(req,identity.email,"capabilities");
@@ -121,7 +74,7 @@ export async function POST(req:NextRequest) {
   if(message.method==="initialize") return rpc(message.id,{
     protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false}},
     serverInfo:{name:"wcsa-govapps-mcp",version:"2.0.0"},
-    instructions:"WCSA GovApps MCP. Every request is authenticated with a WCSA Microsoft Entra delegated access token. The verified user's email is mapped to an active GovApps operator on every API call; application-level permissions, team restrictions, database RPC checks and audit logging remain authoritative. App catalogue entries are navigation metadata, not grants. The EIC operates under the ICT Directorate. Active ICT Directorate leadership and active EIC operators are admitted at the MCP boundary; underlying module permissions remain authoritative. Only exposed operations are available; do not infer access to a module from its presence in the catalogue."
+    instructions:"WCSA GovApps MCP. Every request requires an authenticated native GovApps staff-password session. Microsoft Entra, business-partner and external-user sessions are not accepted by this MCP endpoint. The verified staff email is mapped to an active GovApps operator on every API call; application-level permissions, team restrictions, database RPC checks and audit logging remain authoritative. App catalogue entries are navigation metadata, not grants. The EIC operates under the ICT Directorate. Active ICT Directorate leadership and active EIC operators are admitted at the MCP boundary; underlying module permissions remain authoritative. Only exposed operations are available; do not infer access to a module from its presence in the catalogue."
   });
   if(message.method==="ping") return rpc(message.id,{});
   if(message.method==="resources/list") return rpc(message.id,{resources:[
