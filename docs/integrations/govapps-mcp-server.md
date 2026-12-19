@@ -17,7 +17,7 @@ Create a single-tenant Entra app registration for the GovApps API.
 1. Set supported account types to accounts in this organisational directory only.
 2. Expose an API. Use the API application's client ID as the v2 access-token audience configured in `GOVAPPS_ENTRA_API_AUDIENCE`. Set the Application ID URI (commonly `api://<API-CLIENT-ID>`).
 3. Add delegated scopes `govapps.read` and `govapps.write`. Configure the consent descriptions so users understand that read permits the published read tools and write permits Command Centre request/allocation changes.
-4. Ensure access tokens issued for this API are v2 tokens. The resource server validates tenant, issuer, audience, expiry/not-before, RSA signature and the delegated `scp` claim.
+4. Ensure access tokens issued for this API are v2 tokens. Configure an access-token optional claim that reliably supplies the WCSA sign-in email (prefer `preferred_username`; alternatively `upn` or `email`) so the API can map the signed identity to its operator record. The resource server validates tenant, issuer, audience, expiry/not-before, RSA signature and the delegated `scp` claim.
 5. Register each MCP client as a separate client application. Add its exact redirect URI using the redirect URI type required by that MCP client (usually a public/native or web redirect as specified by the client).
 6. Add delegated API permissions for `api://<API-CLIENT-ID>/govapps.read` and, only where needed, `govapps.write`. Grant tenant admin consent according to WCSA policy.
 7. Configure the MCP client with the tenant-specific v2 authorization and token endpoints, the API scope(s), client ID and PKCE S256. Do not put a client secret in a public/native MCP client.
