@@ -12,7 +12,7 @@ async function authenticateStaff(email:string,password:string){
  const allowed=/^[^@\s]+@wcsports\.co\.za$/.test(normalized) || ["wcsa.developers@westerncape.gov.za","ega.einnovation@westerncape.gov.za"].includes(normalized);
  if(!allowed||!password||password.length>200)return null;
  const config=supabaseConfig();
- const response=await fetch(config.origin+"/rest/v1/rpc/govapps_staff_authenticate",{method:"POST",headers:{apikey:config.secret,Authorization:"Bearer "+config.secret,"Content-Type":"application/json"},body:JSON.stringify({p_email:email,p_password:password}),cache:"no-store",signal:AbortSignal.timeout(10000)});
+ const response=await fetch(config.origin+"/rest/v1/rpc/govapps_staff_authenticate",{method:"POST",headers:{apikey:config.secret,Authorization:"Bearer "+config.secret,"Content-Type":"application/json"},body:JSON.stringify({p_email:normalized,p_password:password}),cache:"no-store",signal:AbortSignal.timeout(10000)});
  if(!response.ok)return null;
  const rows=await response.json() as StaffPasswordRow[];
  const account=rows[0];if(!account)return null;
