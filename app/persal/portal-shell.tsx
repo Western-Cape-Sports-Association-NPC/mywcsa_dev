@@ -41,7 +41,7 @@ export default function PortalShell({official,children}:{official:Official;child
       {persalModules.map(m=><Link key={m.slug} href={"/persal/"+m.slug} className={"persal-navlink "+(pathname.startsWith("/persal/"+m.slug)?"is-active":"")}><span>{m.icon}</span>{m.name}</Link>)}
       <div className="persal-navcaption">RECRUITMENT</div>
       <Link href="/persal/recruitment" className={"persal-navlink "+(pathname==="/persal/recruitment"?"is-active":"")}><span>▣</span>Vacancies & Applications</Link>
-      <div className="persal-sidefoot">WESTERN CAPE SPORTS ASSOCIATION NPC<br/><small>Internal personnel & payroll administration</small></div>
+      <div className="persal-sidefoot">WESTERN CAPE SPORTS ASSOCIATION NPC<br/><small>Internal personnel & payroll administration</small><br/><small>eBranch support: <a href="mailto:ebranch@wcsports.co.za">ebranch@wcsports.co.za</a></small></div>
     </aside>
     <div className="persal-body">
       <header className="persal-header">
