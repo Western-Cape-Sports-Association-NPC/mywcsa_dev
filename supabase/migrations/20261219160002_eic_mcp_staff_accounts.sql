@@ -18,8 +18,8 @@ language plpgsql security definer set search_path='' as $$
 declare ar text; normalized_email text := lower(trim(p_email));
 begin
  select role into ar from public.govapps_control_operators where email=lower(trim(p_actor)) and active;
- if ar not in ('director','einnovation') or ar is null then
-   raise exception 'Director/e-Innovation access required' using errcode='42501';
+ if ar not in ('director','einnovation','ict') or ar is null then
+   raise exception 'ICT Directorate/e-Innovation access required' using errcode='42501';
  end if;
  if not (
    normalized_email ~ '^[^[:space:]@]+@wcsports[.]co[.]za$'
