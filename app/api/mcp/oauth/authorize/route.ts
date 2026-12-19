@@ -14,7 +14,7 @@ async function operatorAllowed(origin:string,email:string) {
 }
 export async function GET(request:NextRequest) {
   const q=request.nextUrl.searchParams;
-  const responseType=q.get("response_type")||"", clientId=q.get("client_id")||"", redirectUri=q.get("redirect_uri")||"", challenge=q.get("code_challenge")||"", method=q.get("code_challenge_method")||"", state=q.get("state")||"";
+  const responseType=q.get("response_type")||"", clientId=q.get("client_id")||"", redirectUri=q.get("redirect_uri")||"", challenge=q.get("code_challenge")||"", method=q.get("code_challenge_method")||"", state=q.get("state")||"", resource=q.get("resource");
   const fail=(error:string)=>NextResponse.json({error},{status:400});
   if(responseType!=="code"||!clientId||!redirectUri||!challenge||method!=="S256"||!state||state.length>512||!/^[A-Za-z0-9_-]{43,128}$/.test(challenge))return fail("invalid_request");
   const clients=await db<Client[]>("govapps_mcp_oauth_clients?select=client_id,redirect_uris&client_id=eq."+encodeURIComponent(clientId));
@@ -25,6 +25,8 @@ export async function GET(request:NextRequest) {
   const email=String(user?.email||"").trim().toLowerCase();
   if(!user||user.authProvider!=="staff-password"||!email){const login=new URL("/login/mcp",publicOrigin(request));login.searchParams.set("returnTo",request.nextUrl.pathname+request.nextUrl.search);return NextResponse.redirect(login);}
   const origin=publicOrigin(request);
+  if(resource && resource!==origin+"/api/mcp")return fail("invalid_target");
+  if(!["wcsa.developers@westerncape.gov.za","ega.einnovation@westerncape.gov.za"].includes(email))return fail("access_denied");
   if(!await operatorAllowed(origin,email))return fail("access_denied");
   const scope=(q.get("scope")||"govapps.read govapps.write").split(/\s+/).filter(Boolean);
   if(scope.some(s=>!(MCP_SCOPES as readonly string[]).includes(s)))return fail("invalid_scope");
