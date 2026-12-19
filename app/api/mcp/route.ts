@@ -68,8 +68,7 @@ async function execute(req:NextRequest,email:string,name:string,args:Args) {
 }
 export async function POST(req:NextRequest) {
   const identity=await authenticate(req);
-  if(!identity) return json({error:"unauthorized",error_description:"Obtain an access token from the GovApps OAuth authorization server. Microsoft Entra tokens are not accepted."},401,{
-      });
+  if(!identity) return json({error:"unauthorized",error_description:"Obtain an access token from the GovApps OAuth authorization server. Microsoft Entra tokens are not accepted."},401,{"WWW-Authenticate":`Bearer resource_metadata="${req.nextUrl.origin}/.well-known/oauth-protected-resource/api/mcp"`});
   // EIC-only gate: check the verified caller against the live operator registry before handling any MCP method, including initialize and discovery.
   try {
     const gate=await callApi(req,identity.email,"capabilities");
