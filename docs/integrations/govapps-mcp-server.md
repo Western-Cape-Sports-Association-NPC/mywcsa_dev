@@ -42,6 +42,12 @@ Each MCP request must carry a valid WCSA Entra delegated access token. The serve
 
 Existing role and team restrictions, database RPC checks, and audit logging remain authoritative. The internal API key is not a substitute for the per-user operator check. Do not add broad staff to the Command Centre operator table merely to enable MCP.
 
+## Published MCP resources
+
+- `govapps://organisation` — public organisation profile.
+- `govapps://applications` — active launcher metadata.
+- `govapps://capabilities` — the signed-in operator's live role and restrictions.
+
 ## Published tools
 
 ### Read scope: `govapps.read`
