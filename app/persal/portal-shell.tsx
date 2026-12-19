@@ -38,7 +38,9 @@ export default function PortalShell({official,children}:{official:Official;child
       <div className="persal-navcaption">COMMAND CENTRE</div>
       <Link href="/persal" className={"persal-navlink "+(pathname==="/persal"?"is-active":"")}><span>▦</span> Home & Command Centre</Link>
       <div className="persal-navcaption">ADMINISTRATION MODULES</div>
-      {persalModules.map(m=><Link key={m.slug} href={"/persal/"+m.slug} className={"persal-navlink "+(pathname.startsWith("/persal/"+m.slug)?"is-active":"")}><span>{m.icon}</span>{m.name}</Link>)}\n      <div className="persal-navcaption">RECRUITMENT</div>\n      <Link href="/persal/recruitment" className={"persal-navlink "+(pathname==="/persal/recruitment"?"is-active":"")}><span>▣</span>Vacancies & Applications</Link>
+      {persalModules.map(m=><Link key={m.slug} href={"/persal/"+m.slug} className={"persal-navlink "+(pathname.startsWith("/persal/"+m.slug)?"is-active":"")}><span>{m.icon}</span>{m.name}</Link>)}
+      <div className="persal-navcaption">RECRUITMENT</div>
+      <Link href="/persal/recruitment" className={"persal-navlink "+(pathname==="/persal/recruitment"?"is-active":"")}><span>▣</span>Vacancies & Applications</Link>
       <div className="persal-sidefoot">WESTERN CAPE SPORTS ASSOCIATION NPC<br/><small>Internal personnel & payroll administration</small></div>
     </aside>
     <div className="persal-body">
