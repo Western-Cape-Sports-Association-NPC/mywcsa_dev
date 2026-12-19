@@ -31,12 +31,13 @@ async function db<T>(path:string):Promise<T>{
  if(!r.ok)throw new Error("GovApps operational data is temporarily unavailable.");
  return r.json() as Promise<T>;
 }
-async function operator(){
- const email=(process.env.GOVAPPS_API_ACTOR_EMAIL || process.env.MYCO_GOVAPPS_ACTOR_EMAIL)?.trim().toLowerCase();
+async function operator(req:NextRequest){
+ const email=(req.headers.get("x-govapps-actor-email") || process.env.GOVAPPS_API_ACTOR_EMAIL || process.env.MYCO_GOVAPPS_ACTOR_EMAIL)?.trim().toLowerCase();
  if(!email||!/^[^\s@]+@wcsports\.co\.za$/.test(email))fail(503,"The GovApps API operator has not been configured.");
  const rows=await db<Array<{email:string;role:ControlRole;active:boolean}>>("govapps_control_operators?select=email,role,active&email=eq."+encodeURIComponent(email)+"&active=eq.true&limit=1");
  const op=rows[0];
  if(!op||!roles.includes(op.role))fail(403,"The GovApps API operator is not active or authorised.");
+ if(req.headers.get("x-govapps-integration")==="eic-mcp" && !["einnovation","ict"].includes(op.role))fail(403,"The GovApps MCP integration is restricted to active EIC operators and the ICT Directorate leadership responsible for the EIC.");
  return op;
 }
 function errorResponse(e:unknown){
@@ -47,11 +48,19 @@ export async function GET(req:NextRequest,ctx:{params:Promise<{resource?:string[
  try{
   const {resource=[]}=await ctx.params;const key=resource.join("/").toLowerCase();
   // Public health/index and public organisation profile: these routes intentionally do not require a bearer token.
-  if(!key)return json({ok:true,service:"WCSA GovApps API",version:"v1",status:"online",authentication:"Bearer token required for protected endpoints",endpoints:["GET /api/myco/v1/organisation","GET /api/myco/v1/capabilities","GET /api/myco/v1/requests","GET /api/myco/v1/requests/{id}","GET /api/myco/v1/allocations","POST /api/myco/v1/commands"]});
+  if(!key)return json({ok:true,service:"WCSA GovApps API",version:"v1",status:"online",authentication:"Bearer token required for protected endpoints",endpoints:["GET /api/myco/v1/organisation","GET /api/myco/v1/capabilities","GET /api/myco/v1/apps","GET /api/myco/v1/apps/{slug}","GET /api/myco/v1/requests","GET /api/myco/v1/requests/{id}","GET /api/myco/v1/allocations","POST /api/myco/v1/commands"]});
   if(key==="organisation")return json({ok:true,organisation:{legal_name:"Western Cape Sports Association NPC",abbreviation:"WCSA",registration_number:"2026/693831/08",website:"https://wcsports.co.za",govapps_url:"https://govapps.wcsports.co.za",public_email:"enquiries@wcsports.co.za",public_telephone:"+27 21 869 9021",public_address:"7 Bree Street, Touchstone House, Cape Town, South Africa",slogan:"United. Empowered. Excelling"},source:"WCSA public organisational profile"});
   if(!authorised(req))return json({ok:false,error:"Unauthorised"},401);
-  const op=await operator();
-  if(key==="capabilities")return json({integration:"GovApps",operator_role:op.role,read:["organisation_profile","command_centre_requests","command_centre_allocations"],write:op.role==="viewer"?[]:["create_service_request","update_service_request","create_allocation","update_allocation"],restrictions:["No operator grants or credential management","No payroll, HR, PERSAL, medical/wellness or youth personal records","Database role checks and audit logging remain enabled"]});
+  const op=await operator(req);
+  if(key==="capabilities")return json({integration:"GovApps",operator_role:op.role,read:["organisation_profile","application_catalogue","command_centre_requests","command_centre_allocations"],write:op.role==="viewer"?[]:["create_service_request","update_service_request","create_allocation","update_allocation"],restrictions:["No operator grants or credential management","No payroll, HR, PERSAL, medical/wellness or youth personal records","Database role checks and audit logging remain enabled"]});
+  if(key==="apps"||/^apps\/[a-z0-9-]+$/.test(key)){
+   const slug=key.split("/")[1];
+   const q=new URLSearchParams({select:"slug,title,description,href,category,icon,status,featured,sort_order",is_active:"eq.true",order:"sort_order.asc",limit:"100"});
+   if(slug)q.set("slug","eq."+slug);
+   const rows=await db<Payload[]>("govapps_launcher_apps?"+q.toString());
+   if(slug&&!rows.length)return json({ok:false,error:"Application not found"},404);
+   return json(slug?{app:rows[0]}:{count:rows.length,apps:rows});
+  }
   const team=op.role==="bit"||op.role==="ict"?op.role:null;
   if(key==="requests"||/^requests\/[1-9]\d*$/.test(key)){
    const id=key.split("/")[1];
@@ -74,7 +83,7 @@ export async function GET(req:NextRequest,ctx:{params:Promise<{resource?:string[
 export async function POST(req:NextRequest){
  try{
   if(!authorised(req))return json({ok:false,error:"Unauthorised"},401);
-  const op=await operator();if(op.role==="viewer")fail(403,"The GovApps API operator has read-only access.");
+  const op=await operator(req);if(op.role==="viewer")fail(403,"The GovApps API operator has read-only access.");
   const raw=await req.text();if(raw.length>10000)fail(413,"Command is too large.");
   let p:Payload;try{const v:unknown=JSON.parse(raw);if(!v||typeof v!=="object"||Array.isArray(v))fail(400,"Enter a valid JSON object.");p=v as Payload;}catch(e){if(typeof e==="object"&&e&&"status" in e)throw e;fail(400,"Enter valid JSON.");}
   const action=val(p,"action"),actor=op.email;let result:unknown;
