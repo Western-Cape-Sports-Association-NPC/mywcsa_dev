@@ -39,6 +39,8 @@ function cleanVacancy(raw:Record<string,unknown>){
  if(typeof out.organisation==="string")out.organisation=out.organisation.trim().toUpperCase();
  if(typeof out.description==="string")out.description=out.description.trim().slice(0,12000);
  if(typeof out.stipend==="string")out.stipend=out.stipend.trim().slice(0,120);
+ if(out.closing_date==="")out.closing_date=null;
+ if(out.closing_date!==undefined&&out.closing_date!==null&&!/^\d{4}-\d{2}-\d{2}$/.test(String(out.closing_date)))throw new Error("Enter a valid closing date.");
  if(typeof out.positions==="string")out.positions=Number(out.positions);
  if(out.positions!==undefined&&(!Number.isInteger(out.positions)||Number(out.positions)<1||Number(out.positions)>500))throw new Error("Positions must be a whole number from 1 to 500.");
  if(out.status!==undefined&&!vacancyStatuses.has(String(out.status)))throw new Error("Invalid vacancy status.");
