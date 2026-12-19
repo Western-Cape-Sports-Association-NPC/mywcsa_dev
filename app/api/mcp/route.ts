@@ -18,8 +18,8 @@ function rpcError(id: Rpc["id"], code: number, message: string) { return json({j
 function result(value: unknown, isError = false) { return {content:[{type:"text",text:JSON.stringify(value,null,2)}],isError}; }
 const decode = (value: string) => Buffer.from(value,"base64url");
 
-async function signingKeys(tenant: string): Promise<Jwk[]> {
-  if(jwksCache?.tenant===tenant && jwksCache.expires>Date.now()) return jwksCache.keys;
+async function signingKeys(tenant: string, forceRefresh = false): Promise<Jwk[]> {
+  if(!forceRefresh && jwksCache?.tenant===tenant && jwksCache.expires>Date.now()) return jwksCache.keys;
   const discovery=await fetch(`https://login.microsoftonline.com/${tenant}/v2.0/.well-known/openid-configuration`,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
   if(!discovery.ok) throw new Error("Microsoft identity discovery is unavailable.");
   const metadata=await discovery.json() as {jwks_uri?:string};
@@ -46,7 +46,9 @@ async function authenticate(req: NextRequest): Promise<{email:string;scopes:Set<
       claims.iss!==`https://login.microsoftonline.com/${tenant}/v2.0`||
       typeof claims.exp!=="number"||claims.exp<=now-skew||
       (typeof claims.nbf==="number"&&claims.nbf>now+skew)) return null;
-    const jwk=(await signingKeys(tenant)).find(k=>k.kid===header.kid&&k.kty==="RSA");
+    let keys=await signingKeys(tenant);
+    let jwk=keys.find(k=>k.kid===header.kid&&k.kty==="RSA");
+    if(!jwk){keys=await signingKeys(tenant,true);jwk=keys.find(k=>k.kid===header.kid&&k.kty==="RSA");}
     if(!jwk) return null;
     const key=createPublicKey({key:{kty:jwk.kty,n:jwk.n,e:jwk.e},format:"jwk"});
     if(!verifySignature("RSA-SHA256",Buffer.from(parts[0]+"."+parts[1]),key,decode(parts[2]))) return null;
