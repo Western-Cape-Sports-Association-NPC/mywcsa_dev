@@ -16,7 +16,7 @@ function result(value: unknown, isError = false) { return {content:[{type:"text"
 async function authenticate(): Promise<{email:string;scopes:Set<string>}|null> {
   try {
     const session = await auth();
-    const user = session?.user as (typeof session.user & {authProvider?:string}) | undefined;
+    const user = session?.user as ({email?:string|null;authProvider?:string}|undefined);
     const email = String(user?.email || "").trim().toLowerCase();
     // MCP accepts only native GovApps staff-password sessions.
     if (!user || user.authProvider !== "staff-password" || !/^[^\s@]+@wcsports\.co\.za$/.test(email)) return null;
