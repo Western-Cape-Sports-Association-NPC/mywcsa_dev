@@ -20,7 +20,9 @@ async function authenticate(req:NextRequest): Promise<{email:string;scopes:Set<s
     if(!match)return null;
     const rows=await db<Array<{email:string;scope:string}>>("govapps_mcp_tokens?select=email,scope,expires_at&token_type=eq.access&token_hash=eq."+sha256(match[1])+"&expires_at=gt."+encodeURIComponent(new Date().toISOString()));
     const token=rows[0];
-    if(!token)return null;
+    if(!token || !["wcsa.developers@westerncape.gov.za","ega.einnovation@westerncape.gov.za"].includes(token.email))return null;
+    const accounts=await db<Array<{email:string}>>("govapps_staff_password_accounts?select=email&email=eq."+encodeURIComponent(token.email)+"&enabled=eq.true&must_change=eq.false&limit=1");
+    if(!accounts.length)return null;
     const scopes=new Set(token.scope.split(/\s+/).filter(Boolean));
     return {email:token.email,scopes};
   } catch { return null; }
