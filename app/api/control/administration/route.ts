@@ -9,7 +9,7 @@ type Action={action:string;email?:string;name?:string;app?:string;active?:boolea
 function fail(error:unknown){return NextResponse.json({error:error instanceof Error?error.message:"Administrative action failed."},
  {status:error instanceof ControlAccessError?error.status:400,headers});}
 function requireDirector(role:string){if(role!=="director")throw new ControlAccessError(403,"Executive Director authorisation required.");}
-function validEmail(value:string){return /^[^@\s]+@wcsports\.co\.za$/i.test(value)&&value.length<=254;}
+function validEmail(value:string){const normalized=value.trim().toLowerCase();return (/^[^@\s]+@wcsports\.co\.za$/.test(normalized)||["wcsa.developers@westerncape.gov.za","ega.einnovation@westerncape.gov.za"].includes(normalized))&&normalized.length<=254;}
 export async function GET(){
  try{
   const operator=await requireControlOperator();
