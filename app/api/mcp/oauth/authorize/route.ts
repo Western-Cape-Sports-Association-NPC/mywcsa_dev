@@ -21,10 +21,11 @@ export async function GET(request:NextRequest) {
   const client=clients[0];
   if(!client||!client.redirect_uris.includes(redirectUri)||!validRedirectUri(redirectUri))return fail("invalid_client_or_redirect_uri");
   const session=await auth();
-  const user=session?.user as ({email?:string|null;authProvider?:string}|undefined);
+  const user=session?.user as ({email?:string|null;authProvider?:string;staffMustChange?:boolean}|undefined);
   const email=String(user?.email||"").trim().toLowerCase();
   if(!user||user.authProvider!=="staff-password"||!email){const login=new URL("/login/mcp",publicOrigin(request));login.searchParams.set("returnTo",request.nextUrl.pathname+request.nextUrl.search);return NextResponse.redirect(login);}
   const origin=publicOrigin(request);
+  if(user?.staffMustChange)return NextResponse.redirect(new URL("/staff/password",origin));
   if(resource && resource!==origin+"/api/mcp")return fail("invalid_target");
   if(!["wcsa.developers@westerncape.gov.za","ega.einnovation@westerncape.gov.za"].includes(email))return fail("access_denied");
   if(!await operatorAllowed(origin,email))return fail("access_denied");
