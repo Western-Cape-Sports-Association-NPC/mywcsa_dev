@@ -16,8 +16,8 @@ export async function db<T>(path: string, init: RequestInit = {}): Promise<T> {
     signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error("MCP authorization storage unavailable (" + response.status + ").");
-  if (response.status === 204) return undefined as T;
-  return await response.json() as T;
+  const raw = await response.text();
+  return raw ? JSON.parse(raw) as T : undefined as T;
 }
 export async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return db<T>("rpc/" + name, { method: "POST", body: JSON.stringify(args) });
