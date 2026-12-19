@@ -4,49 +4,37 @@ Contact: eBranch <ebranch@wcsports.co.za>
 
 ## Service
 
-- Production resource URL: `https://govapps.wcsports.co.za/api/mcp`
+- MCP endpoint: `https://govapps.wcsports.co.za/api/mcp`
 - Protocol: MCP Streamable HTTP, JSON-RPC 2.0, protocol version `2025-03-26`
-- Authentication: native GovApps staff email/password login through the existing `staff-password` provider. MCP accepts only a valid GovApps staff-password session; Microsoft Entra, business-partner and external-user sessions are not accepted.
-- MCP uses the authenticated GovApps session cookie. Connect clients using a GovApps staff session; this implementation does not currently issue a separate OAuth token for third-party MCP clients.
+- Authentication: GovApps-owned OAuth 2.1 authorization-code flow with PKCE (S256). Microsoft Entra is not used by the MCP authorization server.
+- Normal GovApps Microsoft sign-in elsewhere in the application remains unchanged.
+- OAuth metadata: `/.well-known/oauth-protected-resource/api/mcp` and `/.well-known/oauth-authorization-server`
+- OAuth endpoints: `/api/mcp/oauth/register`, `/api/mcp/oauth/authorize`, and `/api/mcp/oauth/token`
 
-## Staff authentication\n\nStaff authenticate through the existing GovApps staff email/password provider and must have an active staff password account. The MCP route does not call Microsoft Entra. Normal GovApps Microsoft sign-in remains available elsewhere in the application.\n\n## Vercel environment
+## Sign-in
 
-Set these in the existing GovApps Vercel project, for Preview and Production as appropriate:
+The OAuth authorization endpoint redirects the user to the existing GovApps staff email/password sign-in when there is no active staff-password session. After sign-in, the server checks the live operator registry and issues a short-lived authorization code bound to the registered client, redirect URI and PKCE S256 challenge. The token endpoint exchanges the one-time code for a 30-minute access token and an 8-hour rotating refresh token. Only token hashes are stored.
 
-| Variable | Purpose |
-|---|---|
-| `GOVAPPS_ENTRA_TENANT_ID` | WCSA Microsoft Entra tenant GUID |
-| `GOVAPPS_ENTRA_API_AUDIENCE` | Exact v2 token `aud` value; normally the API app's client ID GUID |
-| `GOVAPPS_API_KEY` | Server-only internal API bearer key; never expose to a browser or MCP client |
-| `GOVAPPS_MCP_ALLOWED_CLIENT_IDS` | Optional comma-separated Entra client app IDs |
+Approved EIC developer sign-in identities are:
+- `wcsa.developers@westerncape.gov.za`
+- `ega.einnovation@westerncape.gov.za`
 
-The existing internal API also accepts the legacy `MYCO_GOVAPPS_API_KEY` fallback. Keep secrets server-only. Do not configure `GOVAPPS_MCP_ALLOWED_EMAILS`: access is determined by the live operator record, not a static email allowlist.
+Those identities must be provisioned as enabled rows in `govapps_staff_password_accounts` before they can sign in. No passwords are stored in source code. Existing WCSA staff-password accounts continue to work. Business-partner, external-user and Microsoft Entra sessions are not accepted by the MCP authorization flow.
 
+## EIC and audit boundary
 
-### Supabase environment isolation
+The EIC operates under and is led by the ICT Directorate. Only active `einnovation` operators and active `ict` leadership are admitted. Each access token retains the individual developer principal. For the internal API call, the acting operator is `ebranch@wcsports.co.za`; the individual principal is separately passed as `X-GovApps-Principal-Email`. This preserves eBranch as the operational/audit identity without changing its existing ICT operator role.
 
-The internal GovApps API uses the server-only `SUPABASE_URL` and `SUPABASE_SECRET_KEY` configured for the deployment environment. Production currently has these values; the Vercel project inventory shows no general Preview values (the existing preview URL is branch-scoped to a separate CAMS branch). Before runtime testing this MCP branch, configure an isolated non-production Supabase project and add branch-scoped Preview values for `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Do not copy the production service-role secret into a preview deployment.
+The live operator check is repeated for MCP requests. Existing module permissions, team restrictions, RPC validation and database authorisation remain authoritative. MCP access does not grant arbitrary database access.
 
-## EIC-only access boundary
+## Exposed resources and tools
 
-This MCP server is exclusively for the WCSA eInnovation Centre (EIC). Every MCP request, including `initialize`, tool discovery and resource discovery, first resolves the signed-in identity against the live `govapps_control_operators` registry. Active operators with role `einnovation` and active ICT Directorate leadership with role `ict` are admitted at the MCP boundary, because the EIC operates under the leadership of ICT. Other roles, including director, viewer, Service Desk and BiT, are denied at the MCP boundary. The internal API independently enforces the EIC-only marker on MCP-originated requests; the EIC restriction does not broaden any underlying role, team, database RPC or audit permissions.
+Resources:
+- `govapps://organisation`
+- `govapps://applications`
+- `govapps://capabilities`
 
-## User identity and authorisation
-
-Each MCP request must carry a valid native GovApps staff-password session. The server derives the user's WCSA email from the authenticated session and forwards it over the server-only internal API channel as `X-GovApps-Actor-Email`. The API looks up that exact email in `govapps_control_operators` and rejects users who are missing, inactive or outside the allowed role set. It does not silently substitute a shared service operator for MCP requests.
-
-Existing role and team restrictions, database RPC checks, and audit logging remain authoritative. The internal API key is not a substitute for the per-user operator check. Do not add broad staff to the Command Centre operator table merely to enable MCP.
-
-## Published MCP resources
-
-- `govapps://organisation` — public organisation profile.
-- `govapps://applications` — active launcher metadata.
-- `govapps://capabilities` — the signed-in operator's live role and restrictions.
-
-## Published tools
-
-### Read scope: `govapps.read`
-
+Read tools (`govapps.read`):
 - `govapps_get_organisation`
 - `govapps_get_capabilities`
 - `govapps_list_apps`
@@ -55,41 +43,24 @@ Existing role and team restrictions, database RPC checks, and audit logging rema
 - `govapps_get_request`
 - `govapps_list_allocations`
 
-### Write scope: `govapps.write`
-
+Write tools (`govapps.write`):
 - `govapps_create_request`
 - `govapps_update_request`
 - `govapps_create_allocation`
 - `govapps_update_allocation`
 
-The app catalogue reads only the non-sensitive launcher metadata in `govapps_launcher_apps`. A listed app, route, preview or restricted label is not an access grant.
+This MCP release exposes the implemented GovApps catalogue and Command Centre operations. It does not yet expose every GovApps module or every database record. PERSAL/HR, payroll, CAMS learner records, WCDA Events, Membership personal/payment records, wellness/medical records and other restricted systems require dedicated adapters with their own existing authorisation checks.
 
-## Important scope boundary
+## Deployment and verification
 
-This release makes the MCP transport, GovApps staff-session protection, user-to-operator identity mapping, app catalogue discovery and existing Command Centre request/allocation operations available through one MCP endpoint.
+The changes are being prepared on `feat/govapps-mcp-ecosystem` in PR #58. The database migration must be applied to the intended environment before the OAuth endpoints can issue tokens. Do not apply it to production until the branch has passed build and preview verification and the production change is approved.
 
-It does **not** yet expose every application workflow or every database record in GovApps. WorkHub/HR, PERSAL/personnel, payroll, AMS participant and school records, Membership personal/payment records, WCDA Events cases/documents, CAMS learner records, and external-user/business-partner data must each be integrated through dedicated server-side adapters that call their existing module authorisation checks. They must not be exposed through arbitrary table access or by bypassing each app's session/RLS/RPC policy. Payroll, medical/wellness, youth personal data and other restricted records remain excluded until the relevant data owner approves a specific least-privilege contract.
+Required environment variables are the existing server-only `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (or configured service-role equivalent), and `GOVAPPS_API_KEY` (or existing `MYCO_GOVAPPS_API_KEY` fallback). Never expose service-role credentials or internal API keys to the browser or MCP client.
 
-## Smoke test
-
-1. Fetch both protected-resource metadata URLs and confirm they return the GovApps staff-session authentication; no Entra authorization server is involved.
-2. Sign in to GovApps with a WCSA staff account and connect using the authenticated GovApps session.
-3. Call `initialize`, then `tools/list`.
-4. Call `govapps_list_apps` and verify the response contains only active launcher metadata.
-5. Call `govapps_get_capabilities`; it must reflect the signed-in operator's role.
-6. Test a read-only account with `govapps.write`: the API must deny writes.
-7. Test a user absent from or inactive in `govapps_control_operators`: the API must deny the request.
-8. Confirm a request/allocation change is reflected in the existing audit table. Use non-production test records for write tests.
-
-## Deployment checklist
-
-- [ ] Staff password login is enabled and intended staff accounts are active.
-- [ ] MCP client app registration and exact redirect URI configured.
-- [ ] Admin consent granted for required delegated scopes.
-- [ ] Vercel environment variables configured in the intended environment.
-- [ ] Each intended EIC user has an individual active `einnovation` operator record; non-EIC roles are denied.
-- [ ] Preview deployment build passes.
-- [ ] MCP session smoke tests pass using a GovApps staff-password session.
-- [ ] Security review and owner approval completed before production promotion.
-
-WCSA eBranch: `ebranch@wcsports.co.za`.
+Smoke tests:
+1. Fetch `/.well-known/oauth-protected-resource/api/mcp` and `/.well-known/oauth-authorization-server`.
+2. Register a test client with an HTTPS or localhost redirect URI.
+3. Complete the staff-password sign-in and PKCE authorization-code exchange.
+4. Confirm `initialize` and `tools/list` work with the returned bearer token.
+5. Confirm expired tokens, invalid PKCE verifiers, unregistered redirect URIs and non-EIC operators are rejected.
+6. Confirm internal audit attribution remains eBranch and the principal identity remains separately traceable.
