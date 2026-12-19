@@ -16,6 +16,7 @@ const fallbackApps: LauncherItem[] = [
   { slug: "control", title: "MyWCSA Command Centre", description: "ServiceDesk, e-Innovation, BiT and ICT control, allocation and account request management. Authorised staff only.", href: "/control", category: "Administration", icon: "shield", status: "available", featured: false, sort_order: 9 },
   { slug: "msuite", title: "MyWCSA Office", description: "Word, Excel, PowerPoint, Temidio templates and productivity tools in one workspace.", href: "/apps/msuite", category: "Services", icon: "layers", status: "available", featured: false, sort_order: 8 },
   { slug: "cams", title: "MyWCSA CAMS", description: "Centralised administration for WCSA organisations, staff, schools, learners, players, documents and assets. Staff authorisation required.", href: "/cams", category: "Administration", icon: "shield", status: "preview", featured: true, sort_order: 10 },
+  { slug: "konnecthub", title: "MyWCSA KonnectHub", description: "WCSA staff communications, coordination and operational collaboration.", href: "/konnecthub", category: "Services", icon: "layers", status: "available", featured: true, sort_order: 11 },
 ];
 
 /** The catalog is public metadata read server-side only; permissions are NEVER inferred from a tile. */
