@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: MyWCSA GovApps API
+  version: 1.0.0
+  description: >-
+    Verified command-centre integration API. The GovApps and MyCo versioned
+    paths currently resolve to the same handler. This is not unrestricted
+    access to WCSA databases or systems.
+servers:
+  - url: https://govapps.wcsports.co.za
+security: []
+components:
+  securitySchemes:
+    BearerApiKey:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  schemas:
+    Error:
+      type: object
+      properties:
+        ok: { type: boolean, const: false }
+        error: { type: string }
+      required: [ok, error]
+    CreateRequest:
+      type: object
+      additionalProperties: false
+      required: [action, kind, title, description]
+      properties:
+        action: { type: string, const: create_request }
+        kind:
+          type: string
+          enum: [support, staff_account, business_partner, access, device, software, other]
+        title: { type: string, minLength: 5, maxLength: 140 }
+        description: { type: string, minLength: 10, maxLength: 4000 }
+        priority: { type: string, enum: [low, normal, high, critical], default: normal }
+        target_email: { type: string, maxLength: 254 }
+        wcsa_id: { type: string, maxLength: 80 }
+    UpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [action, id, status, team]
+      properties:
+        action: { type: string, const: update_request }
+        id: { type: integer, minimum: 1 }
+        status:
+          type: string
+          enum: [new, triage, assigned, awaiting_approval, approved, in_progress, resolved, rejected, closed]
+        team: { type: string, enum: [servicedesk, einnovation, bit, ict] }
+        assignee: { type: string, maxLength: 254 }
+        external_reference: { type: string, maxLength: 160 }
+    CreateAllocation:
+      type: object
+      additionalProperties: false
+      required: [action, category, item_name, recipient_email]
+      properties:
+        action: { type: string, const: create_allocation }
+        category: { type: string, enum: [device, software, licence, access] }
+        item_name: { type: string, minLength: 3, maxLength: 140 }
+        recipient_email: { type: string, maxLength: 254 }
+        asset_tag: { type: string, maxLength: 100 }
+        note: { type: string, maxLength: 1500 }
+        reference_request_id: { type: integer, minimum: 1 }
+    UpdateAllocation:
+      type: object
+      additionalProperties: false
+      required: [action, id, status]
+      properties:
+        action: { type: string, const: update_allocation }
+        id: { type: integer, minimum: 1 }
+        status: { type: string, enum: [allocated, returned, retired, revoked] }
+    Command:
+      oneOf:
+        - $ref: '#/components/schemas/CreateRequest'
+        - $ref: '#/components/schemas/UpdateRequest'
+        - $ref: '#/components/schemas/CreateAllocation'
+        - $ref: '#/components/schemas/UpdateAllocation'
+paths:
+  /api/govapps/v1:
+    get:
+      summary: API health and endpoint index
+      responses:
+        '200':
+          description: Service status
+          content:
+            application/json:
+              schema: { type: object }
+  /api/govapps/v1/organisation:
+    get:
+      summary: Public WCSA organisation profile
+      responses:
+        '200':
+          description: Organisation profile
+          content:
+            application/json:
+              schema: { type: object }
+  /api/govapps/v1/capabilities:
+    get:
+      summary: Current operator capabilities
+      security: [{ BearerApiKey: [] }]
+      responses:
+        '200': { description: Effective role and permitted operations }
+        '401': { description: Invalid bearer key }
+        '403': { description: Operator not authorised }
+  /api/govapps/v1/requests:
+    get:
+      summary: List command-centre requests
+      security: [{ BearerApiKey: [] }]
+      responses:
+        '200': { description: Up to 100 requests }
+        '401': { description: Invalid bearer key }
+        '403': { description: Operator not authorised }
+  /api/govapps/v1/requests/{id}:
+    get:
+      summary: Get one command-centre request
+      security: [{ BearerApiKey: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: Request record }
+        '401': { description: Invalid bearer key }
+        '404': { description: Request not found }
+  /api/govapps/v1/allocations:
+    get:
+      summary: List command-centre allocations
+      security: [{ BearerApiKey: [] }]
+      responses:
+        '200': { description: Up to 100 allocations }
+        '401': { description: Invalid bearer key }
+        '403': { description: Operator not authorised }
+  /api/govapps/v1/commands:
+    post:
+      summary: Execute a validated command-centre mutation
+      security: [{ BearerApiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Command' }
+      responses:
+        '200': { description: Command processed and result returned }
+        '400': { description: Invalid command or field values }
+        '401': { description: Invalid bearer key }
+        '403': { description: Operator cannot perform this action }
+        '413': { description: Body exceeds 10 KB }
+        '500': { description: Backend operation failed }
+        '503': { description: Operator configuration missing }
+  /api/myco/v1:
+    get:
+      summary: MyCo-compatible health and endpoint index
+      responses:
+        '200': { description: Service status }
+  /api/myco/v1/organisation:
+    get:
+      summary: MyCo-compatible public WCSA organisation profile
+      responses:
+        '200': { description: Organisation profile }
+  /api/myco/v1/capabilities:
+    get:
+      summary: MyCo-compatible current operator capabilities
+      security: [{ BearerApiKey: [] }]
+      responses:
+        '200': { description: Effective role and permitted operations }
+        '401': { description: Invalid bearer key }
+        '403': { description: Operator not authorised }
+  /api/myco/v1/requests:
+    get:
+      summary: MyCo-compatible list of command-centre requests
+      security: [{ BearerApiKey: [] }]
+      responses:
+        '200': { description: Up to 100 requests }
+  /api/myco/v1/requests/{id}:
+    get:
+      summary: MyCo-compatible get one command-centre request
+      security: [{ BearerApiKey: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: Request record }
+        '404': { description: Request not found }
+  /api/myco/v1/allocations:
+    get:
+      summary: MyCo-compatible list of command-centre allocations
+      security: [{ BearerApiKey: [] }]
+      responses:
+        '200': { description: Up to 100 allocations }
+  /api/myco/v1/commands:
+    post:
+      summary: MyCo-compatible validated command-centre mutation
+      security: [{ BearerApiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Command' }
+      responses:
+        '200': { description: Command processed and result returned }
+        '400': { description: Invalid command or field values }
+        '401': { description: Invalid bearer key }
+        '403': { description: Operator cannot perform this action }
