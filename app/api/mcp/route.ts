@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { db, sha256 } from "@/lib/mcp/oauth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,17 +13,17 @@ function rpc(id: Rpc["id"], result: unknown) { return json({jsonrpc:"2.0",id:id?
 function rpcError(id: Rpc["id"], code: number, message: string) { return json({jsonrpc:"2.0",id:id??null,error:{code,message}},200); }
 function result(value: unknown, isError = false) { return {content:[{type:"text",text:JSON.stringify(value,null,2)}],isError}; }
 
-async function authenticate(): Promise<{email:string;scopes:Set<string>}|null> {
+async function authenticate(req:NextRequest): Promise<{email:string;scopes:Set<string>}|null> {
   try {
-    const session = await auth();
-    const user = session?.user as ({email?:string|null;authProvider?:string}|undefined);
-    const email = String(user?.email || "").trim().toLowerCase();
-    // MCP accepts only native GovApps staff-password sessions.
-    if (!user || user.authProvider !== "staff-password" || !/^[^\s@]+@wcsports\.co\.za$/.test(email)) return null;
-    return {email,scopes:new Set(["govapps.read","govapps.write"])};
-  } catch {
-    return null;
-  }
+    const header=req.headers.get("authorization")||"";
+    const match=header.match(/^Bearer ([A-Za-z0-9_-]{32,})$/);
+    if(!match)return null;
+    const rows=await db<Array<{email:string;scope:string}>>("govapps_mcp_tokens?select=email,scope,expires_at&token_type=eq.access&token_hash=eq."+sha256(match[1])+"&expires_at=gt."+encodeURIComponent(new Date().toISOString()));
+    const token=rows[0];
+    if(!token)return null;
+    const scopes=new Set(token.scope.split(/\\s+/).filter(Boolean));
+    return {email:token.email,scopes};
+  } catch { return null; }
 }
 
 const toolDefinitions = [
@@ -44,7 +44,7 @@ async function callApi(req:NextRequest,email:string,path:string,method="GET",bod
   const key=process.env.GOVAPPS_API_KEY?.trim()||process.env.MYCO_GOVAPPS_API_KEY?.trim();
   if(!key) throw new Error("GovApps internal API credential is not configured.");
   const response=await fetch(new URL("/api/myco/v1/"+path,req.nextUrl.origin),{
-    method,headers:{Authorization:"Bearer "+key,"X-GovApps-Actor-Email":email,"X-GovApps-Integration":"eic-mcp",...(body?{"Content-Type":"application/json"}:{})},
+    method,headers:{Authorization:"Bearer "+key,"X-GovApps-Actor-Email":"ebranch@wcsports.co.za","X-GovApps-Principal-Email":email,"X-GovApps-Integration":"eic-mcp",...(body?{"Content-Type":"application/json"}:{})},
     ...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)
   });
   const data:unknown=await response.json().catch(()=>({error:"GovApps returned an unreadable response."}));
@@ -67,8 +67,8 @@ async function execute(req:NextRequest,email:string,name:string,args:Args) {
   return result(response.data,!response.ok);
 }
 export async function POST(req:NextRequest) {
-  const identity=await authenticate();
-  if(!identity) return json({error:"unauthorized",error_description:"Sign in to GovApps using your WCSA staff email and password. MCP accepts native staff-password sessions only."},401,{
+  const identity=await authenticate(req);
+  if(!identity) return json({error:"unauthorized",error_description:"Obtain an access token from the GovApps OAuth authorization server. Microsoft Entra tokens are not accepted."},401,{
       });
   // EIC-only gate: check the verified caller against the live operator registry before handling any MCP method, including initialize and discovery.
   try {
@@ -86,7 +86,7 @@ export async function POST(req:NextRequest) {
   if(message.method==="initialize") return rpc(message.id,{
     protocolVersion:PROTOCOL_VERSION,capabilities:{tools:{listChanged:false}},
     serverInfo:{name:"wcsa-govapps-mcp",version:"2.0.0"},
-    instructions:"WCSA GovApps MCP. Every request requires an authenticated native GovApps staff-password session. Microsoft Entra, business-partner and external-user sessions are not accepted by this MCP endpoint. The verified staff email is mapped to an active GovApps operator on every API call; application-level permissions, team restrictions, database RPC checks and audit logging remain authoritative. App catalogue entries are navigation metadata, not grants. The EIC operates under the ICT Directorate. Active ICT Directorate leadership and active EIC operators are admitted at the MCP boundary; underlying module permissions remain authoritative. Only exposed operations are available; do not infer access to a module from its presence in the catalogue."
+    instructions:"WCSA GovApps MCP. Every request requires an authenticated native GovApps staff-password session. Microsoft Entra, business-partner and external-user sessions are not accepted by this MCP endpoint. The authenticated staff principal is recorded separately; privileged GovApps operations are attributed to eBranch and checked against its active ICT operator role on every API call; application-level permissions, team restrictions, database RPC checks and audit logging remain authoritative. App catalogue entries are navigation metadata, not grants. The EIC operates under the ICT Directorate. Active ICT Directorate leadership and active EIC operators are admitted at the MCP boundary; underlying module permissions remain authoritative. Only exposed operations are available; do not infer access to a module from its presence in the catalogue."
   });
   if(message.method==="ping") return rpc(message.id,{});
   if(message.method==="resources/list") return rpc(message.id,{resources:[
