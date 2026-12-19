@@ -23,7 +23,7 @@ export async function GET(request:NextRequest) {
   const session=await auth();
   const user=session?.user as ({email?:string|null;authProvider?:string}|undefined);
   const email=String(user?.email||"").trim().toLowerCase();
-  if(!user||user.authProvider!=="staff-password"||!email)return NextResponse.redirect(new URL("/api/auth/signin/staff-password?callbackUrl="+encodeURIComponent(request.url),publicOrigin(request)));
+  if(!user||user.authProvider!=="staff-password"||!email){const login=new URL("/login/mcp",publicOrigin(request));login.searchParams.set("returnTo",request.nextUrl.pathname+request.nextUrl.search);return NextResponse.redirect(login);}
   const origin=publicOrigin(request);
   if(!await operatorAllowed(origin,email))return fail("access_denied");
   const scope=(q.get("scope")||"govapps.read govapps.write").split(/\s+/).filter(Boolean);
