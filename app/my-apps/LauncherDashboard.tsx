@@ -98,7 +98,7 @@ export default function LauncherDashboard({ name, email, apps, signOutControl }:
       </div>
       <div className={styles.headerSearch}><Glyph name="search" size={20}/><input ref={searchRef} aria-label="Search applications" type="search" placeholder="Search apps and services..." value={query} onChange={e => setQuery(e.target.value)}/><kbd>/</kbd></div>
       <div className={styles.headerActions}>
-        <a href="mailto:ServiceDesk@wcsports.co.za" className={styles.supportLink}><Glyph name="help" size={19}/><span>Help & Support</span></a>
+        <a href="mailto:ebranch@wcsports.co.za" className={styles.supportLink}><Glyph name="help" size={19}/><span>eBranch Support</span></a>
         <button type="button" className={styles.profileButton} aria-expanded={profileOpen} onClick={() => setProfileOpen(value => !value)}>
           <span className={styles.avatar}>{initials}</span><span className={styles.identity}><strong>{name}</strong><small>Staff workspace</small></span><span className={styles.profileChevron}>⌄</span>
         </button>
@@ -113,7 +113,7 @@ export default function LauncherDashboard({ name, email, apps, signOutControl }:
         <div className={styles.navRule}/>
         <div className={styles.sideEyebrow}>BROWSE CATEGORIES</div>
         {categories.slice(1).map(item => <button key={item} className={`${styles.navItem} ${category === item ? styles.navActive : ""}`} onClick={() => choose(item)}><Glyph name={item === "People" ? "users" : item === "Operations" ? "grid" : item === "Administration" ? "briefcase" : "layers"} size={19}/><span>{item}</span></button>)}
-        <div className={styles.sidebarBottom}><span className={styles.sidebarBottomIcon}><Glyph name="shield" size={20}/></span><strong>One secure workspace</strong><p>Find and access your authorised WCSA services in one place.</p><a href="mailto:ServiceDesk@wcsports.co.za">Contact ServiceDesk <Glyph name="arrow" size={14}/></a></div>
+        <div className={styles.sidebarBottom}><span className={styles.sidebarBottomIcon}><Glyph name="shield" size={20}/></span><strong>One secure workspace</strong><p>Find and access your authorised WCSA services in one place.</p><a href="mailto:ebranch@wcsports.co.za">Contact eBranch <Glyph name="arrow" size={14}/></a></div>
       </aside>
       {drawer && <button type="button" className={styles.mobileScrim} aria-label="Close navigation" onClick={() => setDrawer(false)}/>}
       <main className={styles.main}>
@@ -139,7 +139,7 @@ export default function LauncherDashboard({ name, email, apps, signOutControl }:
             </div>
           </article>)}</div> : <div className={styles.empty}><Glyph name="search" size={34}/><h3>No applications found</h3><p>Try another search or category.</p><button onClick={() => { setQuery(""); choose("All apps"); }}>Show all apps</button></div>}
         </section>
-        <footer className={styles.footer}><span>© {new Date().getFullYear()} Western Cape Sports Association NPC · MyWCSA GovApps</span><span>People <b>·</b> Services <b>·</b> Progress</span></footer>
+        <footer className={styles.footer}><span>© {new Date().getFullYear()} Western Cape Sports Association NPC · MyWCSA GovApps</span><span>eBranch · <a href="mailto:ebranch@wcsports.co.za">ebranch@wcsports.co.za</a> · People <b>·</b> Services <b>·</b> Progress</span></footer>
       </main>
     </div>
   </div>;
