@@ -23,8 +23,7 @@ export async function rpc<T>(name: string, args: Record<string, unknown>): Promi
   return db<T>("rpc/" + name, { method: "POST", body: JSON.stringify(args) });
 }
 export function publicOrigin(request: Request) {
-  const configured = process.env.AUTH_URL || process.env.NEXTAUTH_URL;
-  if (configured) return new URL(configured).origin;
+  // Use the current request host so preview/staging OAuth callbacks never jump to production.
   return new URL(request.url).origin;
 }
 export function validRedirectUri(value: string) {
