@@ -43,7 +43,7 @@ The internal GovApps API uses the server-only `SUPABASE_URL` and `SUPABASE_SECRE
 
 ## EIC-only access boundary
 
-This MCP server is exclusively for the WCSA eInnovation Centre (EIC). Every MCP request, including `initialize`, tool discovery and resource discovery, first resolves the signed-in identity against the live `govapps_control_operators` registry. Only an active operator whose role is exactly `einnovation` is admitted. All other roles, including director, viewer, Service Desk, BiT and ICT, are denied at the MCP boundary. The internal API independently enforces the EIC-only marker on MCP-originated requests; the EIC restriction does not broaden any underlying role, team, database RPC or audit permissions.
+This MCP server is exclusively for the WCSA eInnovation Centre (EIC). Every MCP request, including `initialize`, tool discovery and resource discovery, first resolves the signed-in identity against the live `govapps_control_operators` registry. Active operators with role `einnovation` and active ICT Directorate leadership with role `ict` are admitted at the MCP boundary, because the EIC operates under the leadership of ICT. Other roles, including director, viewer, Service Desk and BiT, are denied at the MCP boundary. The internal API independently enforces the EIC-only marker on MCP-originated requests; the EIC restriction does not broaden any underlying role, team, database RPC or audit permissions.
 
 ## User identity and authorisation
 
