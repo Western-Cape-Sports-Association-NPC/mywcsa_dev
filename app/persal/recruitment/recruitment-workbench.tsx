@@ -59,15 +59,16 @@ export default function RecruitmentWorkbench({authorised}:{authorised:boolean}){
  }
  async function viewApplications(v:Vacancy){await loadApplications(v);}
  async function openCv(a:Application){
+  const opened=window.open("about:blank","_blank");
   setBusy(true);setError("");
-  try{const d=await request("/api/persal/recruitment?cv="+encodeURIComponent(a.id));window.open(d.url,"_blank","noopener,noreferrer");}
-  catch(e){setError(e instanceof Error?e.message:"Could not open CV.");}
+  try{const d=await request("/api/persal/recruitment?cv="+encodeURIComponent(a.id));if(opened)opened.location.href=d.url;else window.location.assign(d.url);}
+  catch(e){opened?.close();setError(e instanceof Error?e.message:"Could not open CV.");}
   finally{setBusy(false);}
  }
  async function downloadPdf(e:FormEvent){
-  e.preventDefault();setBusy(true);setError("");
-  try{const d=await request("/api/persal/recruitment",{method:"POST",body:JSON.stringify({action:"download_pdf",...pdfFilters})});window.open(d.url,"_blank","noopener,noreferrer");setNotice("Vacancy PDF generated ("+d.count+" open vacancies). The private link expires shortly.");setPdfOpen(false);}
-  catch(e){setError(e instanceof Error?e.message:"Could not generate PDF.");}
+  e.preventDefault();const opened=window.open("about:blank","_blank");setBusy(true);setError("");
+  try{const d=await request("/api/persal/recruitment",{method:"POST",body:JSON.stringify({action:"download_pdf",...pdfFilters})});if(opened)opened.location.href=d.url;else window.location.assign(d.url);setNotice("Vacancy PDF generated ("+d.count+" open vacancies). The private link expires shortly.");setPdfOpen(false);}
+  catch(e){opened?.close();setError(e instanceof Error?e.message:"Could not generate PDF.");}
   finally{setBusy(false);}
  }
  async function addOrg(e:FormEvent){
