@@ -41,6 +41,10 @@ The existing internal API also accepts the legacy `MYCO_GOVAPPS_API_KEY` fallbac
 
 The internal GovApps API uses the server-only `SUPABASE_URL` and `SUPABASE_SECRET_KEY` configured for the deployment environment. Production currently has these values; the Vercel project inventory shows no general Preview values (the existing preview URL is branch-scoped to a separate CAMS branch). Before runtime testing this MCP branch, configure an isolated non-production Supabase project and add branch-scoped Preview values for `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. Do not copy the production service-role secret into a preview deployment.
 
+## EIC-only access boundary
+
+This MCP server is exclusively for the WCSA eInnovation Centre (EIC). Every MCP request, including `initialize`, tool discovery and resource discovery, first resolves the signed-in identity against the live `govapps_control_operators` registry. Only an active operator whose role is exactly `einnovation` is admitted. All other roles, including director, viewer, Service Desk, BiT and ICT, are denied at the MCP boundary. The internal API independently enforces the EIC-only marker on MCP-originated requests; the EIC restriction does not broaden any underlying role, team, database RPC or audit permissions.
+
 ## User identity and authorisation
 
 Each MCP request must carry a valid WCSA Entra delegated access token. The server derives the user's WCSA email from the signed token and forwards it over the server-only internal API channel as `X-GovApps-Actor-Email`. The API looks up that exact email in `govapps_control_operators` and rejects users who are missing, inactive or outside the allowed role set. It does not silently substitute a shared service operator for MCP requests.
@@ -97,7 +101,7 @@ It does **not** yet expose every application workflow or every database record i
 - [ ] MCP client app registration and exact redirect URI configured.
 - [ ] Admin consent granted for required delegated scopes.
 - [ ] Vercel environment variables configured in the intended environment.
-- [ ] Intended MCP users have individual active operator records and least-privilege roles.
+- [ ] Each intended EIC user has an individual active `einnovation` operator record; non-EIC roles are denied.
 - [ ] Preview deployment build passes.
 - [ ] OAuth smoke tests pass with a real Entra-issued access token.
 - [ ] Security review and owner approval completed before production promotion.
