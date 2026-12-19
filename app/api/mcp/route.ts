@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const PROTOCOL_VERSION = "2025-03-26";
 const MAX_BODY = 32_000;
-const headers = { "Cache-Control": "no-store, private", Vary: "Cookie", "MCP-Protocol-Version": PROTOCOL_VERSION };
+const headers = { "Cache-Control": "no-store, private", Vary: "Authorization", "MCP-Protocol-Version": PROTOCOL_VERSION };
 type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
 type Args = Record<string, unknown>;
 function json(body: unknown, status = 200, extra: Record<string,string> = {}) { return NextResponse.json(body,{status,headers:{...headers,...extra}}); }
@@ -21,7 +21,7 @@ async function authenticate(req:NextRequest): Promise<{email:string;scopes:Set<s
     const rows=await db<Array<{email:string;scope:string}>>("govapps_mcp_tokens?select=email,scope,expires_at&token_type=eq.access&token_hash=eq."+sha256(match[1])+"&expires_at=gt."+encodeURIComponent(new Date().toISOString()));
     const token=rows[0];
     if(!token)return null;
-    const scopes=new Set(token.scope.split(/\\s+/).filter(Boolean));
+    const scopes=new Set(token.scope.split(/\s+/).filter(Boolean));
     return {email:token.email,scopes};
   } catch { return null; }
 }
