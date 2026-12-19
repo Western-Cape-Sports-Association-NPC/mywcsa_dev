@@ -36,7 +36,8 @@ export default function RecruitmentWorkbench({authorised}:{authorised:boolean}){
   catch(e){setError(e instanceof Error?e.message:"Could not load applications.");}
   finally{setLoading(false);}
  }
- const shown=useMemo(()=>vacancies.filter(v=>(status==="all"||v.status===status)&&(orgFilter==="all"||v.organisation_id===orgFilter)&&(departmentFilter==="all"||v.department===departmentFilter)&&(ageFilter==="all"||v.age_group===ageFilter)&&(requirementFilter==="all"||v.min_requirement===requirementFilter)&&(!search||[v.ref,v.title,v.department,v.organisation,v.area||""].some(x=>x.toLowerCase().includes(search.toLowerCase())))),[vacancies,status,orgFilter,departmentFilter,ageFilter,requirementFilter,search]);\n const departments=useMemo(()=>Array.from(new Set(vacancies.map(v=>v.department).filter(Boolean))).sort(),[vacancies]);
+ const shown=useMemo(()=>vacancies.filter(v=>(status==="all"||v.status===status)&&(orgFilter==="all"||v.organisation_id===orgFilter)&&(departmentFilter==="all"||v.department===departmentFilter)&&(ageFilter==="all"||v.age_group===ageFilter)&&(requirementFilter==="all"||v.min_requirement===requirementFilter)&&(!search||[v.ref,v.title,v.department,v.organisation,v.area||""].some(x=>x.toLowerCase().includes(search.toLowerCase())))),[vacancies,status,orgFilter,departmentFilter,ageFilter,requirementFilter,search]);
+ const departments=useMemo(()=>Array.from(new Set(vacancies.map(v=>v.department).filter(Boolean))).sort(),[vacancies]);
  function startNew(){setEditing(null);setDraft({...blank,organisation_id:organisations.find(o=>o.code==="WCSA")?.id||organisations[0]?.id||"",organisation:organisations.find(o=>o.code==="WCSA")?.code||organisations[0]?.code||"WCSA"});setModal(true);setError("");}
  function startEdit(v:Vacancy){setEditing(v.id);setDraft({...v});setModal(true);setError("");}
  function update<K extends keyof Draft>(key:K,value:Draft[K]){setDraft(old=>({...old,[key]:value}));}
