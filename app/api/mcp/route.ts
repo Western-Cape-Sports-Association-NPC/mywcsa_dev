@@ -78,7 +78,7 @@ async function callApi(req:NextRequest,email:string,path:string,method="GET",bod
   const key=process.env.GOVAPPS_API_KEY?.trim()||process.env.MYCO_GOVAPPS_API_KEY?.trim();
   if(!key) throw new Error("GovApps internal API credential is not configured.");
   const response=await fetch(new URL("/api/myco/v1/"+path,req.nextUrl.origin),{
-    method,headers:{Authorization:"Bearer "+key,"X-GovApps-Actor-Email":email,...(body?{"Content-Type":"application/json"}:{})},
+    method,headers:{Authorization:"Bearer "+key,"X-GovApps-Actor-Email":email,"X-GovApps-Integration":"eic-mcp",...(body?{"Content-Type":"application/json"}:{})},
     ...(body?{body:JSON.stringify(body)}:{}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000)
   });
   const data:unknown=await response.json().catch(()=>({error:"GovApps returned an unreadable response."}));
@@ -105,6 +105,12 @@ export async function POST(req:NextRequest) {
   if(!identity) return json({error:"unauthorized",error_description:"A valid WCSA Microsoft Entra access token for this GovApps resource is required."},401,{
     "WWW-Authenticate":'Bearer authorization_uri="https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize", resource_metadata="https://govapps.wcsports.co.za/.well-known/oauth-protected-resource/api/mcp"'
   });
+  // EIC-only gate: check the verified caller against the live operator registry before handling any MCP method, including initialize and discovery.
+  try {
+    const gate=await callApi(req,identity.email,"capabilities");
+    const data=gate.data as {operator_role?:string};
+    if(!gate.ok || data?.operator_role!=="einnovation") return json({error:"forbidden",error_description:"This MCP server is restricted to active EIC operators."},403);
+  } catch { return json({error:"service_unavailable",error_description:"The EIC operator authorization service is unavailable."},503); }
   const raw=await req.text();
   if(raw.length>MAX_BODY) return json({error:"Request too large"},413);
   let message:Rpc;
