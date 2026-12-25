@@ -577,11 +577,11 @@ begin
       and sl.effective_from <= (rec.fields->>'start_date')::date and (sl.effective_to is null or sl.effective_to >= (rec.fields->>'start_date')::date))
     then raise exception 'Effective salary level and notch are not configured' using errcode='22023'; end if;
   end if;
-  insert into public.persal_employees(persal_number,first_name,last_name,division,post_title,employment_status,start_date,approved_at,approved_by)
+  insert into public.persal_employees(persal_number,first_name,last_name,division,post_title,employment_status,start_date,approved_at,approved_by,email,cell_e164)
   values((50000000+nextval('public.persal_employee_number_seq'))::text,
     left(rec.fields->>'first_name',100),left(rec.fields->>'last_name',100),
     left(coalesce(v_unit_name,rec.fields->>'division'),120),left(coalesce(v_post_title,rec.fields->>'post_title',rec.fields->>'post_no'),120),'pending_start',
-    nullif(rec.fields->>'start_date','')::date,now(),p_actor) returning id into emp_id;
+    nullif(rec.fields->>'start_date','')::date,now(),p_actor,nullif(lower(rec.fields->>'email'),''),nullif(rec.fields->>'cell_e164','')) returning id into emp_id;
   if rec.tab='Appoint employee' then
     insert into public.persal_appointments(employee_id,post_id,appointment_type,staff_category,start_date,end_date,level,notch,status,approved_by,approved_at,created_by,updated_by)
     values(emp_id,v_post_id,lower(replace(rec.fields->>'appointment_type',' ','_')),rec.fields->>'staff_category',
