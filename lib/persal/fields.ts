@@ -6,6 +6,31 @@ const long=(key:string,label:string,required=false):Field=>({key,label,type:"tex
 const select=(key:string,label:string,options:string[]):Field=>({key,label,type:"select",options});
 const common=[text("reference","Source/reference number"),date("effective_date","Effective date"),long("supporting_notes","Supporting reasons and evidence",true)];
 const definitions:Record<string,Field[]>={
+ "Units and departments":[text("code","Unit code",true),text("name","Department / unit name",true),select("initiative","Initiative",["WCSA","IKM","WCDA","WCOB","WCSSA"]),text("parent_code","Parent unit code")],
+ "Posts":[text("post_no","Post number (POST-#####)",true),text("title","Post title",true),text("unit_code","Department / unit code",true),number("level","Salary level (1–16)",true),select("funded","Funding",["Funded","Unfunded"]),select("post_status","Post status",["Vacant","Filled","Frozen","Abolished"])],
+ "Salary levels and notches":[number("level","Salary level (1–16)",true),number("notch","Notch",true),number("annual_salary","Annual basic salary (ZAR)",true),date("effective_from","Effective from",true),date("effective_to","Effective to")],
+ "Appoint employee":[text("first_name","First names",true),text("last_name","Surname",true),text("post_no","Approved post number",true),select("appointment_type","Appointment type",["Permanent","Fixed term","Contract","Intern"]),select("staff_category","Employment category",["WCG_SECONDED","WCSA_APPOINTED"]),date("start_date","Appointment date",true),number("level","Salary level (from post)"),number("notch","Salary notch",true),date("end_date","Contract end date"),text("email","Work email"),text("cell_e164","Mobile number (E.164)")],
+ "Maintain personal details":[text("employee_number","PERSAL number",true),text("email","Work email"),text("cell_e164","Mobile number (E.164)"),text("home_language","Home language"),text("address","Residential address"),text("next_of_kin","Next of kin details"),long("qualifications","Qualifications and languages")],
+ "Transfers and promotions":[text("employee_number","PERSAL number",true),text("new_post_no","New post number",true),number("new_level","New salary level"),number("new_notch","New notch"),date("effective_date","Effective date",true),long("reason","Reason and supporting authority",true)],
+ "Terminations":[text("employee_number","PERSAL number",true),select("termination_type","Termination type",["Resignation","End of contract","Dismissal","Death","Retirement"]),date("effective_date","Effective date",true),long("reason","Reason and supporting documentation",true)],
+ "Employee enquiry":[text("employee_number","PERSAL number",true)],
+ "Apply for leave":[text("employee_number","PERSAL number",true),select("leave_type","Leave type",["Annual","Sick","Family responsibility","Maternity","Parental","Study","Special"]),date("from_date","From date",true),date("to_date","To date",true),long("reason","Reason for leave",true)],
+ "Approve leave":[text("leave_reference","Leave reference",true),select("decision","Decision",["Approve","Reject","Return"]),long("decision_reason","Reason (required for reject / return)")],
+ "Leave balances":[text("employee_number","PERSAL number",true),text("leave_type","Leave type")],
+ "Salary and allowances":[text("employee_number","PERSAL number",true),select("pay_item","Earning item",["BASIC SALARY","TRANSPORT MONEY","CELLPHONE ALLOWANCE","SUBSISTENCE & TRAVEL","STANDBY ALLOWANCE","ACTING ALLOWANCE","OVERTIME"]),number("amount","Amount (ZAR)",true),date("effective_from","Effective from",true),date("effective_to","Effective to")],
+ "Deductions":[text("employee_number","PERSAL number",true),select("deduction","Deduction item",["PAYE","UIF","GEPF","Momentum FundsAtWork","Sanlam Umbrella","GEMS","Momentum Medical","Bestmed","Bonitas","Group Life","Disability Cover","Critical Illness","Funeral Cover","Salary Recovery","Legal / Maintenance"]),number("amount","Amount (ZAR)",true),date("effective_from","Effective from",true),long("authority_reference","Signed authority / court order reference",true)],
+ "Claims":[text("employee_number","PERSAL number",true),text("period","Claim period (YYYYMM)",true),number("amount","Claim amount (ZAR)",true),text("proof_reference","Private proof document reference",true),long("purpose","Official travel / transport purpose",true)],
+ "Open payroll run":[text("period","Payroll period (YYYYMM)",true),date("pay_date","Pay date",true),date("cut_off_date","Cut-off date",true)],
+ "Calculate":[text("run_no","Payroll run number",true),long("review_notes","Calculation review and exception notes",true)],
+ "Approve and release":[text("run_no","Payroll run number",true),long("approval_reason","Finance approval and release authority",true)],
+ "Reversals":[text("payslip_no","Payslip number",true),long("reason","Reason for reversal and correcting entry",true)],
+ "Payroll register":[text("period","Payroll period (YYYYMM)",true),text("initiative","Initiative"),text("unit_code","Department / unit")],
+ "Bank reconciliation":[text("run_no","Payroll run number",true),text("bank_batch_reference","Bank batch reference",true),long("reconciliation_notes","Differences and reconciliation outcome",true)],
+ "Statutory":[text("period","Reporting period (YYYYMM)",true),select("return_type","Return type",["EMP201","EMP501","UIF Declaration"]),long("notes","Reconciliation notes",true)],
+ "Leave liability":[text("as_at","As-at date (YYYY-MM-DD)",true),text("unit_code","Department / unit")],
+ "Users and roles":[text("official_reference","PERSAL official reference",true),select("role","Role",["employee","capturer","supervisor","hr_approver","finance_approver","persal_admin","auditor","director"]),long("delegation","Approved delegation reference",true)],
+ "Settings and rates":[text("setting_key","Setting key",true),date("effective_from","Effective from",true),long("setting_value","Setting value (JSON / documented rate)",true),long("authority","Approved source / authority",true)],
+ "Audit log":[text("record_reference","Audit record reference",true)],
  "Organogram":[text("division","Directorate / division",true),text("reports_to","Reports to"),text("position","Position",true),date("effective_date","Effective date"),long("change_reason","Organisational change justification",true)],
  "Approved Establishment":[text("position_code","Post code",true),text("position_title","Post title",true),text("division","Department",true),select("funding","Funding status",["Funded","Unfunded","Frozen"]),number("salary_level","Proposed salary level"),long("rationale","Establishment justification",true)],
  "Funded Posts":[text("post_code","Approved post code",true),text("division","Directorate",true),select("funding_status","Budget status",["Proposed","Confirmed","Frozen"]),number("budget_amount","Annual budget (ZAR)"),date("effective_date","Effective date")],
@@ -48,4 +73,4 @@ const definitions:Record<string,Field[]>={
  "My Tasks":[text("reference","Task reference")]
 };
 export const fieldDefinitions=(tab:string):Field[]=>definitions[tab]||common;
-export const readOnlySections=["Transaction Search","My Tasks","Employee Registry","Audit Register","Automation Outbox","Access Register"];
+export const readOnlySections=["Transaction Search","My Tasks","Employee enquiry","Leave balances","Payroll register","Bank reconciliation","Statutory","Leave liability","Audit log","Audit Register","Automation Outbox","Access Register"];

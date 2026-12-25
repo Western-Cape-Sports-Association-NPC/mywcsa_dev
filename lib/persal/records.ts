@@ -54,7 +54,7 @@ async function reviewerCases(official:Official):Promise<string[]>{
 export async function listCases(official:Official,module:string,tab?:string):Promise<CaseRow[]>{
  if(!canUseModule(official,module))throw new CaseError(403,"Insufficient permissions");
  const eligible=official.workspaces.filter(w=>(module==="utilities")||
- (module==="salary-administration"?w==="finance":module==="back-office"?["executive","personnel","ict_bit","innovation","communications"].includes(w):
+ ((module==="salary-administration"||module==="payroll")?["finance","executive"].includes(w):module==="back-office"?["executive","personnel","ict_bit","innovation","communications"].includes(w):
  module==="personnel-administration"?["personnel","executive"].includes(w):
  module==="human-resource-planning"?["personnel","management","executive"].includes(w):
  module==="management-information"?["executive","management","personnel","finance"].includes(w):["executive","management","personnel"].includes(w)));

@@ -12,7 +12,7 @@ const fallbackApps: LauncherItem[] = [
   { slug: "membership", title: "MyWCSA Membership", description: "Organisation membership, registration, renewals and payments.", href: "/membership/dashboard", category: "Services", icon: "badge", status: "preview", featured: false, sort_order: 4 },
   { slug: "applications", title: "MyWCSA Applications", description: "Application processing, submissions and verification workflows.", href: "/apps/applications", category: "Administration", icon: "file", status: "preview", featured: false, sort_order: 5 },
   { slug: "csd", title: "MyWCSA CSD", description: "Suppliers, procurement and asset administration.", href: "/apps/csd", category: "Administration", icon: "briefcase", status: "preview", featured: false, sort_order: 6 },
-  { slug: "persal", title: "MyWCSA PERSAL", description: "Restricted personnel administration and employee records.", href: "/persal", category: "People", icon: "shield", status: "restricted", featured: false, sort_order: 7 },
+  { slug: "persal", title: "MyWCSA PERSAL", description: "Restricted personnel, leave, remuneration and payroll administration. Approved PERSAL access required.", href: "/persal", category: "People", icon: "shield", status: "restricted", featured: false, sort_order: 7 },
   { slug: "control", title: "MyWCSA Command Centre", description: "ServiceDesk, e-Innovation, BiT and ICT control, allocation and account request management. Authorised staff only.", href: "/control", category: "Administration", icon: "shield", status: "available", featured: false, sort_order: 9 },
   { slug: "msuite", title: "MyWCSA Office", description: "Word, Excel, PowerPoint, Temidio templates and productivity tools in one workspace.", href: "/apps/msuite", category: "Services", icon: "layers", status: "available", featured: false, sort_order: 8 },
   { slug: "cams", title: "MyWCSA CAMS", description: "Centralised administration for WCSA organisations, staff, schools, learners, players, documents and assets. Staff authorisation required.", href: "/cams", category: "Administration", icon: "shield", status: "preview", featured: true, sort_order: 10 },
@@ -64,8 +64,8 @@ export default async function MyAppsPage() {
   const allowed = await authorisedStaffApps(user);
   const catalogue = await getLauncherApps();
   const apps = catalogue
-    .filter(app => allowed.has(app.slug as import("@/lib/govapps/staff-app-access").StaffAppSlug))
-    .map(app => app.slug === "persal" ? { ...app, status: "available" as const } : app);
+    .filter(app => allowed.has(app.slug as import("@/lib/govapps/staff-app-access").StaffAppSlug) || app.slug === "persal")
+    .map(app => app.slug === "persal" && allowed.has("persal") ? { ...app, status: "available" as const } : app);
   return <LauncherDashboard
     name={name}
     email={session.user.email || ""}

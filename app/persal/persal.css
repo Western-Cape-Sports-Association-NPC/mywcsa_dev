@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 .persal-app{--navy:#001484;--ink:#12233e;--muted:#5e6d83;min-height:100vh;font-family:Poppins,Arial,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 86% 0,#d1dcf5 0,transparent 40%),linear-gradient(130deg,#ecf0f7,#eef3f8 65%,#e2e9f7);display:grid;grid-template-columns:262px minmax(0,1fr)}
 .persal-app *{box-sizing:border-box}
 .persal-sidebar{position:sticky;top:0;height:100vh;padding:26px 14px;display:flex;flex-direction:column;gap:3px;background:linear-gradient(165deg,#071762,#001484 64%,#080d3e);box-shadow:5px 0 34px #13285a1e;color:#fff}
@@ -91,3 +91,50 @@
 .persal-photo-credit{position:absolute;right:22px;bottom:10px;margin:0!important;text-align:right;z-index:1}
 .persal-hero>div:first-child{position:relative;z-index:1}
 @media(max-width:640px){.persal-photo-credit{right:12px;bottom:8px;font-size:8px!important}}
+
+/* WCSA-ICT-STD-001 v2.0 — binding PERSAL design tokens and shell geometry */
+.persal-app{position:relative;--navy:#001489;--ink:#1E1E2E;--muted:#616679;min-height:100vh;font-family:"Open Sans",Arial,sans-serif;color:var(--ink);background:#F3F5FB;grid-template-columns:248px minmax(0,1fr)}
+.persal-app:before{content:"";position:absolute;z-index:100;top:0;left:0;right:0;height:4px;pointer-events:none;background:linear-gradient(90deg,#007A4D 0 16.66%,#FFB612 16.66% 33.32%,#000 33.32% 49.98%,#fff 49.98% 66.64%,#E03C31 66.64% 83.3%,#001489 83.3% 100%)}
+.persal-sidebar{top:4px;height:calc(100vh - 4px);background:#001489;box-shadow:none}
+.persal-header{min-height:64px;padding:10px 24px;background:#fff;border-bottom:1px solid #C7CCE3;box-shadow:none}
+.persal-header-label strong,.persal-module-header h1,.persal-section-heading h2,.persal-panelhead h2{font-family:Montserrat,Arial,sans-serif}
+.persal-navlink{min-height:44px;border-radius:10px;font-family:"Open Sans",Arial,sans-serif}
+.persal-nav-code{font:600 10px "JetBrains Mono",monospace;color:#FFB612;min-width:18px}
+.persal-content{max-width:1500px}
+.persal-module-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;background:#001489!important;background-image:none!important;border-radius:12px;box-shadow:none}
+.persal-module-header h1{font-size:24px;font-weight:700}
+.persal-module-header p{font:400 14px/1.5 "Open Sans",Arial,sans-serif}
+.persal-function-code{display:inline-flex;align-items:center;justify-content:center;min-width:54px;min-height:36px;padding:8px 12px;border-radius:8px;background:#001489;color:#fff;font:600 12px "JetBrains Mono",monospace;letter-spacing:.04em;white-space:nowrap}
+.persal-module-header .persal-function-code{background:#fff;color:#001489;border:1px solid #C7CCE3}
+.persal-home-code{display:flex;justify-content:flex-end;margin:0 0 8px}
+.persal-tab-code{display:inline-block;margin-right:8px;color:#FFB612;font:600 10px "JetBrains Mono",monospace}
+.persal-tabs a{font-family:"Open Sans",Arial,sans-serif;min-height:44px}
+.persal-tabs a.active .persal-tab-code{color:#FFB612}
+.persal-panel{background:#fff;border:1px solid #C7CCE3;border-radius:12px;box-shadow:0 4px 16px rgba(0,20,137,.08)}
+.persal-hero{background:#001489!important;background-image:none!important;border-radius:12px;box-shadow:none}
+.persal-hero h1{font-family:Montserrat,Arial,sans-serif}
+.persal-table-wrap th{background:#7F88C0;color:#fff}
+.persal-table-wrap td{background:#fff}
+.persal-table-wrap tr:nth-child(even) td{background:#F3F5FB}
+.persal-kpi{border:1px solid #C7CCE3;border-radius:12px;box-shadow:0 4px 16px rgba(0,20,137,.08);background:#fff}
+.persal-kpi strong{font-family:"Open Sans",Arial,sans-serif;font-variant-numeric:tabular-nums;color:#001489}
+.persal-function-code,.persal-nav-code,.persal-tab-code{font-variant-numeric:tabular-nums}
+@media(max-width:760px){.persal-app:before{height:4px}.persal-header{min-height:64px}.persal-module-header{padding:24px 20px}.persal-function-code{min-width:48px}}
+
+/* PERSAL top bar: full WCSA identity and global lookup on white. */
+.persal-header{display:flex;align-items:center;gap:14px;min-height:64px;height:auto;padding:8px 20px;background:#fff}
+.persal-top-brand{display:flex;flex:0 0 160px;align-items:center;justify-content:flex-start;min-width:160px;min-height:44px;background:#fff}
+.persal-top-brand img{display:block;width:160px;height:44px;object-fit:contain;object-position:left center}
+.persal-header-label{flex:0 0 auto;min-width:126px}
+.persal-header-label strong{display:block;font:700 13px Montserrat,Arial,sans-serif;color:#001489}
+.persal-header-label .persal-eyebrow{font:700 9px "Open Sans",Arial,sans-serif;color:#616679}
+.persal-search-wrap{position:relative;flex:1 1 320px;min-width:180px;max-width:460px;margin:0 auto}
+.persal-global-search{display:flex;align-items:center;width:100%;min-height:42px;gap:8px;background:#F3F5FB;border:1px solid #C7CCE3;border-radius:8px;padding:4px 6px 4px 12px}
+.persal-global-search input{flex:1;min-width:0;min-height:34px;background:transparent;border:0;outline:0;font:400 13px "Open Sans",Arial,sans-serif;color:#1E1E2E}
+.persal-global-search button{min-height:34px;padding:6px 14px;border-radius:8px;background:#001489;color:#fff;font:600 12px "Open Sans",Arial,sans-serif}
+.persal-search-results{position:absolute;z-index:130;top:calc(100% + 8px);left:0;right:0;max-height:320px;overflow:auto;background:#fff;border:1px solid #C7CCE3;border-radius:12px;box-shadow:0 4px 16px rgba(0,20,137,.08);padding:12px}
+.persal-brand{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:18px 20px;color:#fff}
+.persal-brandmark{font:800 18px Montserrat,Arial,sans-serif;letter-spacing:.06em;color:#FFB612}
+.persal-brand small{font:600 10px "Open Sans",Arial,sans-serif;color:#fff;letter-spacing:.08em}
+@media(max-width:900px){.persal-header{gap:8px;padding:8px 12px}.persal-top-brand{flex-basis:140px;min-width:140px}.persal-top-brand img{width:140px}.persal-header-label{min-width:100px}.persal-header-label .persal-eyebrow{display:none}}
+@media(max-width:760px){.persal-header{flex-wrap:wrap;min-height:64px;height:auto;padding:10px 14px}.persal-top-brand{flex:0 0 148px;min-width:148px}.persal-top-brand img{width:148px}.persal-header-label{flex:1 1 auto}.persal-search-wrap{order:5;flex:1 1 100%;max-width:none}.persal-workspace-switch{display:none}.persal-launcher{margin-left:auto}}
