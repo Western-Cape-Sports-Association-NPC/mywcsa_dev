@@ -40,7 +40,7 @@ as $fn$
 declare
   v_base text;
 begin
-  v_base := '5' || to_char(current_date,'YY') || lpad(nextval('public.persal_seq')::text,4,'0');
+  v_base := '5' || to_char(coalesce(p_appointment_date,current_date),'YY') || lpad(nextval('public.persal_seq')::text,4,'0');
   return (v_base || public.persal_luhn_check_digit(v_base)::text)::char(8);
 end
 $fn$;
@@ -84,7 +84,7 @@ returns trigger language plpgsql set search_path=''
 as $fn$
 begin
   if new.persal_no is null then
-    new.persal_no := public.persal_next_number();
+    new.persal_no := public.persal_next_number(coalesce(new.start_date,current_date));
   end if;
   return new;
 end
