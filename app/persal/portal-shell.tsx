@@ -43,7 +43,7 @@ export default function PortalShell({official,children}:{official:Official;child
     </aside>
     <div className="persal-body">
       <header className="persal-header">
-        <div className="persal-header-label"><span className="persal-eyebrow">MYWCSA GOVAPPS | PERSAL</span><strong>Home & Command Centre</strong></div>
+        <div className="persal-header-label"><span className="persal-eyebrow">MYWCSA GOVAPPS | PERSAL</span><strong>{pathname==="/persal" ? "Home & Command Centre" : (persalModules.find(m=>pathname.startsWith("/persal/"+m.slug))?.name || "PERSAL")}</strong></div>
         <div className="persal-workspace-switch"><label htmlFor="persal-workspace">Active workspace</label><select id="persal-workspace" value={workspace} onChange={e=>changeWorkspace(e.target.value as Workspace)}>{official.workspaces.map(w=><option key={w} value={w}>{workspaceNames[w]}</option>)}</select></div>
         <div className="persal-user"><span className="persal-avatar">{official.name.charAt(0)}</span><span><strong>{official.name}</strong><small>{official.title}</small></span></div>
         <Link className="persal-launcher" href="/my-apps">GovApps ↗</Link>
@@ -52,7 +52,7 @@ export default function PortalShell({official,children}:{official:Official;child
       <main className="persal-content">
         <div className="persal-search-wrap">
           <form className="persal-global-search" onSubmit={findEmployee}><label className="sr-only" htmlFor="persal-search">Search employee by name or PERSAL number</label><span aria-hidden>⌕</span><input id="persal-search" value={query} onChange={e=>{setQuery(e.target.value);setSearched(false);}} placeholder="Search authorised employees by name or PERSAL number" /><button type="submit">Search</button></form>
-          {searched && <section className="persal-search-results" aria-label="Search results"><strong>Employee lookup</strong>{results.length?results.map(r=><div key={r.id}><span>{r.first_name} {r.last_name}</span><small>{r.persal_number} · {r.post_title||"No post"} · {r.employment_status}</small></div>):<p>No accessible matching records. Personnel and Executive permissions are required for identifiable search.</p>}</section>}
+          {searched && <section className="persal-search-results" aria-label="Search results"><strong>Employee lookup</strong>{results.length?results.map(r=><div key={r.id}><span>{r.first_name} {r.last_name}</span><small>{r.persal_no || r.persal_number} · {r.post_title||"No post"} · {r.employment_status}</small></div>):<p>No accessible matching records. Personnel and Executive permissions are required for identifiable search.</p>}</section>}
         </div>
         {children}
       </main>
