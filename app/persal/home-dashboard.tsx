@@ -33,23 +33,23 @@ export default function HomeDashboard({official,overview}:{official:Official;ove
    {icon:"◈",title:"Executive information",description:"Workforce and compliance reporting",href:"/persal/management-information"}],
   management:[
    {icon:"▦",title:"Human Resource Planning",description:"Establishment and vacancies",href:"/persal/human-resource-planning"},
-   {icon:"◷",title:"Leave administration",description:"Attendance and authorised leave",href:"/persal/supporting-sub-systems"},
+   {icon:"◷",title:"Leave administration",description:"Attendance and authorised leave",href:"/persal/supporting-sub-systems?tab=Approve%20leave"},
    {icon:"◈",title:"Management reports",description:"Workforce insights and analytics",href:"/persal/management-information"}],
   personnel:[
-   {icon:"♙",title:"Employee Registry",description:"Personnel master records",href:"/persal/personnel-administration?tab=Employee%20Registry"},
-   {icon:"▤",title:"Employment contracts",description:"Appointments and contract history",href:"/persal/personnel-administration?tab=Employment%20Contracts"},
+   {icon:"♙",title:"Employee Registry",description:"Personnel master records",href:"/persal/personnel-administration?tab=Employee%20enquiry"},
+   {icon:"▤",title:"Employment contracts",description:"Appointments and contract history",href:"/persal/personnel-administration?tab=Appoint%20employee"},
    {icon:"▦",title:"Establishment planning",description:"Approved posts and staffing",href:"/persal/human-resource-planning"}],
   finance:[
    {icon:"▥",title:"Payroll cycles",description:"Controlled payroll processing",href:"/persal/payroll?tab=Open%20payroll%20run"},
    {icon:"◇",title:"Salary administration",description:"Allowances and approved deductions",href:"/persal/salary-administration?tab=Salary%20and%20allowances"},
    {icon:"◈",title:"Reconciliations",description:"Financial reconciliation controls",href:"/persal/management-information?tab=Bank%20reconciliation"}],
   ict_bit:[
-   {icon:"⚙",title:"Access administration",description:"Restricted identity management",href:"/persal/back-office?tab=Access%20Register"},
-   {icon:"◈",title:"Integration monitoring",description:"Linked GovApps and delivery health",href:"/persal/back-office?tab=Integrations"},
+   {icon:"⚙",title:"Access administration",description:"Restricted identity management",href:"/persal/back-office?tab=Users%20and%20roles"},
+   {icon:"◈",title:"Integration monitoring",description:"Linked GovApps and delivery health",href:"/persal/back-office?tab=Audit%20log"},
    {icon:"▤",title:"Technical task inbox",description:"Assigned support work",href:"/persal/utilities?tab=My%20Tasks"}],
   innovation:[
    {icon:"▤",title:"ServiceDesk",description:"Assigned cases and escalations",href:"/persal/utilities?tab=My%20Tasks"},
-   {icon:"◈",title:"Integration health",description:"Event delivery and system changes",href:"/persal/back-office?tab=Automation%20Outbox"},
+   {icon:"◈",title:"Integration health",description:"Event delivery and system changes",href:"/persal/back-office?tab=Audit%20log"},
    {icon:"⚙",title:"Site operations",description:"Administration and configuration",href:"/persal/back-office"}],
   communications:[
    {icon:"✉",title:"Communications tasks",description:"Scheduled messages and support cases",href:"/persal/utilities?tab=My%20Tasks"},
