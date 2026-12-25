@@ -65,7 +65,7 @@ export default async function MyAppsPage() {
   const catalogue = await getLauncherApps();
   const apps = catalogue
     .filter(app => allowed.has(app.slug as import("@/lib/govapps/staff-app-access").StaffAppSlug) || app.slug === "persal")
-    .map(app => app.slug === "persal" ? { ...app, status: "available" as const } : app);
+    .map(app => app.slug === "persal" && allowed.has("persal") ? { ...app, status: "available" as const } : app);
   return <LauncherDashboard
     name={name}
     email={session.user.email || ""}
