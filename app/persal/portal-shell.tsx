@@ -60,8 +60,3 @@ export default function PortalShell({official,children}:{official:Official;child
     </div>
   </div></WorkspaceContext.Provider>;
 }
-
-      </main>
-    </div>
-  </div></WorkspaceContext.Provider>;
-}
