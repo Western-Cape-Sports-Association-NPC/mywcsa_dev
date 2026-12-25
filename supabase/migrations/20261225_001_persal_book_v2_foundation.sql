@@ -64,7 +64,7 @@ alter table public.persal_employees
   add column if not exists email text,
   add column if not exists cell_e164 text,
   add column if not exists address jsonb,
-  add column if not exists social_services_uid text;
+  add column if not exists social_services_uid text,\n  add column if not exists is_test boolean not null default false;
 
 alter table public.persal_employees
   drop constraint if exists persal_employees_persal_no_format_check;
