@@ -40,9 +40,9 @@ export default function HomeDashboard({official,overview}:{official:Official;ove
    {icon:"▤",title:"Employment contracts",description:"Appointments and contract history",href:"/persal/personnel-administration?tab=Employment%20Contracts"},
    {icon:"▦",title:"Establishment planning",description:"Approved posts and staffing",href:"/persal/human-resource-planning"}],
   finance:[
-   {icon:"▥",title:"Payroll cycles",description:"Controlled payroll processing",href:"/persal/salary-administration?tab=Payroll%20Cycles"},
-   {icon:"◇",title:"Salary administration",description:"Allowances and approved deductions",href:"/persal/salary-administration?tab=Allowances%20%26%20Deductions"},
-   {icon:"◈",title:"Reconciliations",description:"Financial reconciliation controls",href:"/persal/salary-administration?tab=Reconciliations"}],
+   {icon:"▥",title:"Payroll cycles",description:"Controlled payroll processing",href:"/persal/payroll?tab=Open%20payroll%20run"},
+   {icon:"◇",title:"Salary administration",description:"Allowances and approved deductions",href:"/persal/salary-administration?tab=Salary%20and%20allowances"},
+   {icon:"◈",title:"Reconciliations",description:"Financial reconciliation controls",href:"/persal/management-information?tab=Bank%20reconciliation"}],
   ict_bit:[
    {icon:"⚙",title:"Access administration",description:"Restricted identity management",href:"/persal/back-office?tab=Access%20Register"},
    {icon:"◈",title:"Integration monitoring",description:"Linked GovApps and delivery health",href:"/persal/back-office?tab=Integrations"},
