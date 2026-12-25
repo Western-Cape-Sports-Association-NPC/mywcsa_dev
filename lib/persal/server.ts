@@ -6,7 +6,7 @@ import { supabaseConfig } from "@/lib/ams/supabase";
 export type Workspace = "executive" | "management" | "personnel" | "finance" | "ict_bit" | "innovation" | "communications";
 export type Official = { id: string; name: string; title: string; workspaces: Workspace[]; primary: Workspace };
 export type WorkItem = { id: string; reference: string; title: string; workspace: Workspace; type: string; status: string; priority: string; due_at: string | null };
-export type EmployeeSummary = { id: string; persal_number: string; first_name: string; last_name: string; division: string | null; post_title: string | null; employment_status: string };
+export type EmployeeSummary = { id: string; persal_number: string; persal_no?: string | null; first_name: string; last_name: string; division: string | null; post_title: string | null; employment_status: string };
 
 const validWorkspaces = new Set<Workspace>(["executive","management","personnel","finance","ict_bit","innovation","communications"]);
 type AccessRow = { id: string; full_name: string; position_title: string | null };
@@ -81,7 +81,7 @@ export async function getPersalOverview(official: Official) {
 }
 export async function getPersalEmployees(official:Official, term=""):Promise<EmployeeSummary[]> {
   if(!official.workspaces.includes("personnel") && !official.workspaces.includes("executive")) return [];
-  const query:Record<string,string>={ select:"id,persal_number,first_name,last_name,division,post_title,employment_status",order:"last_name.asc",limit:"25" };
+  const query:Record<string,string>={ select:"id,persal_number,persal_no,first_name,last_name,division,post_title,employment_status",order:"last_name.asc",limit:"25" };
   const safe=term.trim().replace(/[^a-zA-Z0-9 \-']/g,"").slice(0,60);
   if(safe) {
     if(/^5\d{0,7}$/.test(safe)) query.persal_number="ilike."+safe+"*";
