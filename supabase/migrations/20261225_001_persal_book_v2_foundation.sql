@@ -499,6 +499,8 @@ create or replace function public.persal_case_create(
 ) returns uuid language plpgsql security definer set search_path='' as $fn$
 declare cid uuid; ref text;
 begin
+ perform set_config('app.persal_actor_id',p_actor::text,true);
+ perform set_config('app.persal_role','capturer',true);
  if not exists(select 1 from public.persal_access_register a join public.persal_workspace_memberships m on m.access_id=a.id
                where a.id=p_actor and a.enabled and a.verified_at is not null and a.entra_subject is not null
                  and m.workspace=p_workspace and m.enabled)
@@ -519,8 +521,10 @@ $fn$;
 create or replace function public.persal_case_transition(
  p_actor uuid,p_case uuid,p_action text,p_note text default null
 ) returns text language plpgsql security definer set search_path='' as $fn$
-declare rec public.persal_cases%rowtype; new_state text; reviewer uuid; emp_id uuid; v_post_id uuid; v_level integer;
+declare rec public.persal_cases%rowtype; new_state text; reviewer uuid; emp_id uuid; v_post_id uuid; v_level integer; v_unit_name text; v_post_title text; v_notch integer;
 begin
+ perform set_config('app.persal_actor_id',p_actor::text,true);
+ perform set_config('app.persal_role','approver',true);
  select * into rec from public.persal_cases where id=p_case for update;
  if not found then raise exception 'Case unavailable' using errcode='P0002'; end if;
  if not exists(select 1 from public.persal_access_register a join public.persal_workspace_memberships w on w.access_id=a.id
@@ -564,21 +568,25 @@ begin
     if coalesce(rec.fields->>'post_no','')='' or coalesce(rec.fields->>'staff_category','') not in ('WCG_SECONDED','WCSA_APPOINTED')
        or coalesce(rec.fields->>'appointment_type','') not in ('Permanent','Fixed term','Contract','Intern')
     then raise exception 'Appointment requires an approved post, appointment type and employment category' using errcode='22023'; end if;
-    select p.id,p.level into v_post_id,v_level from public.persal_posts p
-      where p.post_no=rec.fields->>'post_no' and p.status='vacant' and p.funded=true for update;
+    select p.id,p.level,u.name,p.title into v_post_id,v_level,v_unit_name,v_post_title from public.persal_posts p
+      join public.persal_units u on u.id=p.unit_id
+      where p.post_no=rec.fields->>'post_no' and p.status='vacant' and p.funded=true for update of p;
     if v_post_id is null then raise exception 'Funded vacant post not found' using errcode='22023'; end if;
+    v_notch := coalesce(nullif(rec.fields->>'notch','')::integer,1);
+    if not exists(select 1 from public.persal_salary_levels sl where sl.level=v_level and sl.notch=v_notch
+      and sl.effective_from <= (rec.fields->>'start_date')::date and (sl.effective_to is null or sl.effective_to >= (rec.fields->>'start_date')::date))
+    then raise exception 'Effective salary level and notch are not configured' using errcode='22023'; end if;
   end if;
   insert into public.persal_employees(persal_number,first_name,last_name,division,post_title,employment_status,start_date,approved_at,approved_by)
   values((50000000+nextval('public.persal_employee_number_seq'))::text,
     left(rec.fields->>'first_name',100),left(rec.fields->>'last_name',100),
-    left(rec.fields->>'division',120),left(coalesce(rec.fields->>'post_title',rec.fields->>'post_no'),120),'pending_start',
+    left(coalesce(v_unit_name,rec.fields->>'division'),120),left(coalesce(v_post_title,rec.fields->>'post_title',rec.fields->>'post_no'),120),'pending_start',
     nullif(rec.fields->>'start_date','')::date,now(),p_actor) returning id into emp_id;
   if rec.tab='Appoint employee' then
     insert into public.persal_appointments(employee_id,post_id,appointment_type,staff_category,start_date,end_date,level,notch,status,approved_by,approved_at,created_by,updated_by)
     values(emp_id,v_post_id,lower(replace(rec.fields->>'appointment_type',' ','_')),rec.fields->>'staff_category',
       (rec.fields->>'start_date')::date,nullif(rec.fields->>'end_date','')::date,
-      coalesce(nullif(rec.fields->>'level','')::integer,v_level),
-      coalesce(nullif(rec.fields->>'notch','')::integer,1),'approved',p_actor,now(),p_actor,p_actor);
+      v_level,v_notch,'approved',p_actor,now(),p_actor,p_actor);
     update public.persal_posts set status='filled',updated_at=now(),updated_by=p_actor where id=v_post_id;
   end if;
   update public.persal_cases set fields=jsonb_set(fields,'{employee_id}',to_jsonb(emp_id::text),true) where id=p_case;
@@ -597,5 +605,36 @@ revoke all on function public.persal_case_create(uuid,text,text,text,text,jsonb)
 revoke all on function public.persal_case_transition(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.persal_case_create(uuid,text,text,text,text,jsonb) to service_role;
 grant execute on function public.persal_case_transition(uuid,uuid,text,text) to service_role;
+
+-- The existing case-update path also sets the actor context so the immutable audit trigger
+-- records the actual PERSAL official rather than a generic server identity.
+create or replace function public.persal_case_update(
+ p_actor uuid,p_case uuid,p_title text,p_fields jsonb
+) returns text language plpgsql security definer set search_path='' as $fn$
+declare rec public.persal_cases%rowtype;
+begin
+ perform set_config('app.persal_actor_id',p_actor::text,true);
+ perform set_config('app.persal_role','capturer',true);
+ select * into rec from public.persal_cases where id=p_case for update;
+ if not found or rec.created_by<>p_actor or rec.status not in ('draft','returned')
+ or not exists(select 1 from public.persal_access_register a where a.id=p_actor and a.enabled and a.verified_at is not null)
+ then raise exception 'Cannot edit this case' using errcode='42501'; end if;
+ if length(trim(coalesce(p_title,'')))<3 or length(p_title)>160 or jsonb_typeof(p_fields)<>'object'
+ then raise exception 'Invalid case data' using errcode='22023'; end if;
+ update public.persal_cases set title=trim(p_title),fields=p_fields,updated_at=now() where id=p_case;
+ insert into public.persal_audit_events(actor_access_id,event_type,entity_type,entity_id)
+ values(p_actor,'case.updated','persal_case',p_case::text);
+ return 'saved';
+end
+$fn$;
+revoke all on function public.persal_case_update(uuid,uuid,text,jsonb) from public,anon,authenticated;
+grant execute on function public.persal_case_update(uuid,uuid,text,jsonb) to service_role;
+
+-- Private evidence and payslip storage; never publish PERSAL documents.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values
+ ('persal-documents','persal-documents',false,5242880,array['application/pdf','image/jpeg','image/png']),
+ ('persal-payslips','persal-payslips',false,5242880,array['application/pdf'])
+on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
 commit;
