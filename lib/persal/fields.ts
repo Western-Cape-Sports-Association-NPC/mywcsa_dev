@@ -30,7 +30,7 @@ const definitions:Record<string,Field[]>={
  "Leave liability":[text("as_at","As-at date (YYYY-MM-DD)",true),text("unit_code","Department / unit")],
  "Users and roles":[text("official_reference","PERSAL official reference",true),select("role","Role",["employee","capturer","supervisor","hr_approver","finance_approver","persal_admin","auditor","director"]),long("delegation","Approved delegation reference",true)],
  "Settings and rates":[text("setting_key","Setting key",true),date("effective_from","Effective from",true),long("setting_value","Setting value (JSON / documented rate)",true),long("authority","Approved source / authority",true)],
- "Audit log":[text("record_reference","Audit record reference",true)]
+ "Audit log":[text("record_reference","Audit record reference",true)],
  "Organogram":[text("division","Directorate / division",true),text("reports_to","Reports to"),text("position","Position",true),date("effective_date","Effective date"),long("change_reason","Organisational change justification",true)],
  "Approved Establishment":[text("position_code","Post code",true),text("position_title","Post title",true),text("division","Department",true),select("funding","Funding status",["Funded","Unfunded","Frozen"]),number("salary_level","Proposed salary level"),long("rationale","Establishment justification",true)],
  "Funded Posts":[text("post_code","Approved post code",true),text("division","Directorate",true),select("funding_status","Budget status",["Proposed","Confirmed","Frozen"]),number("budget_amount","Annual budget (ZAR)"),date("effective_date","Effective date")],
