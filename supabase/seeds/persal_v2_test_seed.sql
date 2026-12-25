@@ -80,7 +80,7 @@ insert into public.persal_employees(
   email,cell_e164,is_test
 )
 select
-  (50000000+p.n)::text,
+  (59990000+p.n)::text,
   'Test',
   'Employee '||lpad(p.n::text,2,'0'),
   p.initiative,
