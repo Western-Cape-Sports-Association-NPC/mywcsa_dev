@@ -29,15 +29,15 @@ export default function HomeDashboard({official,overview}:{official:Official;ove
  const actions:Record<string,Array<{icon:string;title:string;description:string;href:string}>>={
   executive:[
    {icon:"◆",title:"Executive approvals",description:"Assigned decisions and sign-offs",href:"/persal/utilities?tab=My%20Tasks"},
-   {icon:"▦",title:"Organisational establishment",description:"Staffing plans and funded posts",href:"/persal/human-resource-planning"},
+   {icon:"▦",title:"Organisational establishment",description:"Staffing plans and funded posts",href:"/persal/human-resource-planning?tab=Units%20and%20departments"},
    {icon:"◈",title:"Executive information",description:"Workforce and compliance reporting",href:"/persal/management-information"}],
   management:[
-   {icon:"▦",title:"Human Resource Planning",description:"Establishment and vacancies",href:"/persal/human-resource-planning"},
+   {icon:"▦",title:"Establishment",description:"Establishment and vacancies",href:"/persal/human-resource-planning"},
    {icon:"◷",title:"Leave administration",description:"Attendance and authorised leave",href:"/persal/supporting-sub-systems?tab=Approve%20leave"},
    {icon:"◈",title:"Management reports",description:"Workforce insights and analytics",href:"/persal/management-information"}],
   personnel:[
-   {icon:"♙",title:"Employee Registry",description:"Personnel master records",href:"/persal/personnel-administration?tab=Employee%20enquiry"},
-   {icon:"▤",title:"Employment contracts",description:"Appointments and contract history",href:"/persal/personnel-administration?tab=Appoint%20employee"},
+   {icon:"♙",title:"Employee enquiry",description:"Read-only employee master record",href:"/persal/personnel-administration?tab=Employee%20enquiry"},
+   {icon:"▤",title:"Appoint employee",description:"Capture a new appointment against a funded post",href:"/persal/personnel-administration?tab=Appoint%20employee"},
    {icon:"▦",title:"Establishment planning",description:"Approved posts and staffing",href:"/persal/human-resource-planning"}],
   finance:[
    {icon:"▥",title:"Payroll cycles",description:"Controlled payroll processing",href:"/persal/payroll?tab=Open%20payroll%20run"},
@@ -45,15 +45,15 @@ export default function HomeDashboard({official,overview}:{official:Official;ove
    {icon:"◈",title:"Reconciliations",description:"Financial reconciliation controls",href:"/persal/management-information?tab=Bank%20reconciliation"}],
   ict_bit:[
    {icon:"⚙",title:"Access administration",description:"Restricted identity management",href:"/persal/back-office?tab=Users%20and%20roles"},
-   {icon:"◈",title:"Integration monitoring",description:"Linked GovApps and delivery health",href:"/persal/back-office?tab=Audit%20log"},
+   {icon:"◈",title:"Audit and change history",description:"Review recorded PERSAL changes",href:"/persal/back-office?tab=Audit%20log"},
    {icon:"▤",title:"Technical task inbox",description:"Assigned support work",href:"/persal/utilities?tab=My%20Tasks"}],
   innovation:[
    {icon:"▤",title:"ServiceDesk",description:"Assigned cases and escalations",href:"/persal/utilities?tab=My%20Tasks"},
-   {icon:"◈",title:"Integration health",description:"Event delivery and system changes",href:"/persal/back-office?tab=Audit%20log"},
+   {icon:"◈",title:"Audit and change history",description:"Review recorded PERSAL changes",href:"/persal/back-office?tab=Audit%20log"},
    {icon:"⚙",title:"Site operations",description:"Administration and configuration",href:"/persal/back-office"}],
   communications:[
    {icon:"✉",title:"Communications tasks",description:"Scheduled messages and support cases",href:"/persal/utilities?tab=My%20Tasks"},
-   {icon:"▤",title:"Notification workflows",description:"System-generated communication events",href:"/persal/back-office?tab=Automation%20Outbox"},
+   {icon:"▤",title:"Audit log",description:"Review recorded PERSAL changes",href:"/persal/back-office?tab=Audit%20log"},
    {icon:"⚙",title:"Administration",description:"Approved communications controls",href:"/persal/back-office"}]
  };
  const features=actions[workspace]||actions.personnel;
