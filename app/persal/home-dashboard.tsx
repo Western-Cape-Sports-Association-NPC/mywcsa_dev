@@ -58,6 +58,7 @@ export default function HomeDashboard({official,overview}:{official:Official;ove
  };
  const features=actions[workspace]||actions.personnel;
  return <div className="persal-page">
+  <div className="persal-home-code"><span className="persal-function-code">0.0</span></div>
   <section className="persal-hero"><div><span className="persal-eyebrow">WELCOME TO {workspaceNames[workspace].toUpperCase()}</span><h1>Welcome back, {official.name.split(" ")[0]}.</h1><p>Your restricted PERSAL workspace — approvals, staffing administration, alerts and tasks in one place.</p><Link href="/persal/utilities?tab=My%20Tasks">View assigned work ↗</Link></div><div className="persal-hero-art" aria-hidden>▦</div><p className="persal-photo-credit">Cape Town City Hall photography: <a href="https://unsplash.com/photos/a-large-building-with-a-clock-tower-8AuUVxYp3JM" target="_blank" rel="noopener noreferrer">Joshua Kettle / Unsplash</a></p></section>
   <div className="persal-section-heading"><h2>Command centre</h2><span>Data retrieved from authorised records</span></div>
   <section className="persal-kpis" aria-label="Dashboard statistics">{visible.map(item=><button className="persal-kpi" type="button" key={item.name} onClick={()=>setDetail(item.name)}><small>{item.name}</small><strong>{item.value===null?"—":item.value.toLocaleString("en-ZA")}</strong><span>Explore details ↗</span></button>)}</section>
