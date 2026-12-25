@@ -84,7 +84,7 @@ export async function getPersalEmployees(official:Official, term=""):Promise<Emp
   const query:Record<string,string>={ select:"id,persal_number,persal_no,first_name,last_name,division,post_title,employment_status",order:"last_name.asc",limit:"25" };
   const safe=term.trim().replace(/[^a-zA-Z0-9 \-']/g,"").slice(0,60);
   if(safe) {
-    if(/^5\d{0,7}$/.test(safe)) query.persal_number="ilike."+safe+"*";
+    if(/^5\d{0,7}$/.test(safe)) query.or="(persal_no.ilike."+safe+"*,persal_number.ilike."+safe+"*)";
     else query.or="(first_name.ilike.*"+safe+"*,last_name.ilike.*"+safe+"*)";
   }
   try { return await rows<EmployeeSummary>("persal_employees",query); } catch { return []; }
